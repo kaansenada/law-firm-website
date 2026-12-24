@@ -12,6 +12,7 @@ import static org.assertj.core.api.Assertions.catchThrowableOfType;
 
 import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.http.Fault;
+import java.time.Duration;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -106,14 +107,15 @@ class PlacesClientTest {
 
     @Test
     void slowAnswerTimesOut() {
-        server.stubFor(get(urlPathEqualTo(PATH)).willReturn(okJson(GOOGLE_JSON).withFixedDelay(2_000)));
+        server.stubFor(get(urlPathEqualTo(PATH)).willReturn(okJson(GOOGLE_JSON).withFixedDelay(10_000)));
+        PlacesClient impatientClient = new PlacesClient(ReviewsFixtures.withTimeout(Duration.ofMillis(300)), server.baseUrl());
 
         long start = System.nanoTime();
-        PlacesFetchException e = catchThrowableOfType(PlacesFetchException.class, client::fetchPlaceDetails);
+        PlacesFetchException e = catchThrowableOfType(PlacesFetchException.class, impatientClient::fetchPlaceDetails);
         long elapsedMs = (System.nanoTime() - start) / 1_000_000;
 
         assertThat(e.reason()).isEqualTo(PlacesFetchException.Reason.TIMEOUT);
-        assertThat(elapsedMs).isLessThan(1_900);
+        assertThat(elapsedMs).isLessThan(3_000);
     }
 
     @Test

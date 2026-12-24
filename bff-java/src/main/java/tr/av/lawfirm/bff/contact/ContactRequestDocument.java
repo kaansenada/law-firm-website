@@ -21,9 +21,8 @@ public record ContactRequestDocument(
     public enum Status { NEW, ANSWERED }
 
     static ContactRequestDocument newRequest(ContactRequest request, Instant now) {
-        String phone = request.phone() == null || request.phone().isBlank() ? null : request.phone().trim();
-        return new ContactRequestDocument(null, request.fullName().trim(), request.email().trim(), phone,
-                request.message().trim(), request.privacyNoticeVersion(), now, now, Status.NEW);
+        return new ContactRequestDocument(null, request.fullName(), request.email(), request.phone(),
+                request.message(), request.privacyNoticeVersion(), now, now, Status.NEW);
     }
 
     // WHY: personal data must never reach a log line, even by accident.

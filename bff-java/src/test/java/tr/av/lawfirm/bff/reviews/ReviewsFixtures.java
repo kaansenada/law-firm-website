@@ -11,6 +11,8 @@ final class ReviewsFixtures {
     static final String PLACE_ID = "ChIJexamplePlaceId_123";
     static final String API_KEY = "places-key-must-never-leak";
     static final String MAPS_URI = "https://maps.google.com/?cid=1234567890";
+    // WHY: the timeout covers the whole call, so a cold JVM's first request needs headroom to avoid a false TIMEOUT.
+    static final Duration GENEROUS_TIMEOUT = Duration.ofSeconds(5);
 
     private ReviewsFixtures() {
     }
@@ -20,7 +22,15 @@ final class ReviewsFixtures {
     }
 
     static GooglePlacesProperties properties(boolean enabled, String apiKey, String placeId) {
-        return new GooglePlacesProperties(apiKey, placeId, "tr", Duration.ofMillis(500), enabled, Duration.ofMinutes(30));
+        return withTimeout(enabled, apiKey, placeId, GENEROUS_TIMEOUT);
+    }
+
+    static GooglePlacesProperties withTimeout(Duration timeout) {
+        return withTimeout(true, API_KEY, PLACE_ID, timeout);
+    }
+
+    private static GooglePlacesProperties withTimeout(boolean enabled, String apiKey, String placeId, Duration timeout) {
+        return new GooglePlacesProperties(apiKey, placeId, "tr", timeout, enabled, Duration.ofMinutes(30));
     }
 
     static PlaceDetails.GoogleReview review(int n) {

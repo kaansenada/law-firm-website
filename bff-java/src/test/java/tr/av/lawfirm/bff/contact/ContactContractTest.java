@@ -21,6 +21,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
@@ -117,6 +118,61 @@ class ContactContractTest {
         assertResponseMatchesContract(response);
         verify(repository, never()).save(any());
         assertThat(output.getAll()).doesNotContain("ayse.test-at-example.com");
+    }
+
+    @Test
+    void paddingDoesNotSatisfyTheMinimumLength() throws Exception {
+        String padded = """
+                {"fullName":"   A   ","email":"ayse.test@example.com","phone":null,
+                 "message":"         x","privacyNoticeRead":true,"privacyNoticeVersion":"2026-12","website":""}
+                """;
+
+        MockHttpServletResponse response = send(padded);
+
+        assertThat(response.getStatus()).isEqualTo(400);
+        assertThat(response.getContentType()).startsWith(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
+        assertThat(response.getContentAsString())
+                .contains("\"field\":\"fullName\"", "\"field\":\"message\"", "INVALID_LENGTH")
+                .doesNotContain("\"field\":\"email\"");
+        assertMatchesContract(padded, response);
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void paddedValidValuesAreAcceptedAndStoredStripped() throws Exception {
+        String padded = """
+                {"fullName":"  Ayşe Yılmaz  ","email":"ayse.test@example.com","phone":"+90 212 555 00 00",
+                 "message":"   Kira sözleşmesi hakkında görüşmek istiyorum.   ",
+                 "privacyNoticeRead":true,"privacyNoticeVersion":"2026-12","website":""}
+                """;
+
+        MockHttpServletResponse response = send(padded);
+
+        assertThat(response.getStatus()).isEqualTo(202);
+        assertMatchesContract(padded, response);
+        ArgumentCaptor<ContactRequestDocument> stored = ArgumentCaptor.forClass(ContactRequestDocument.class);
+        verify(repository).save(stored.capture());
+        assertThat(stored.getValue().fullName()).isEqualTo(ContactServiceTest.NAME);
+        assertThat(stored.getValue().email()).isEqualTo(ContactServiceTest.EMAIL);
+        assertThat(stored.getValue().phone()).isEqualTo(ContactServiceTest.PHONE);
+        assertThat(stored.getValue().message()).isEqualTo(ContactServiceTest.MESSAGE);
+    }
+
+    @Test
+    void whitespaceOnlyPhoneIsAcceptedAndStoredAsNoPhone() throws Exception {
+        String blankPhone = """
+                {"fullName":"Ayşe Yılmaz","email":"ayse.test@example.com","phone":"       ",
+                 "message":"Kira sözleşmesi hakkında görüşmek istiyorum.",
+                 "privacyNoticeRead":true,"privacyNoticeVersion":"2026-12","website":""}
+                """;
+
+        MockHttpServletResponse response = send(blankPhone);
+
+        assertThat(response.getStatus()).isEqualTo(202);
+        assertMatchesContract(blankPhone, response);
+        ArgumentCaptor<ContactRequestDocument> stored = ArgumentCaptor.forClass(ContactRequestDocument.class);
+        verify(repository).save(stored.capture());
+        assertThat(stored.getValue().phone()).isNull();
     }
 
     @Test

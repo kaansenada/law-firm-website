@@ -4,8 +4,8 @@ import java.time.Duration;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.InitializingBean;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
-import org.springframework.context.SmartLifecycle;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.index.Index;
@@ -15,9 +15,10 @@ import org.springframework.stereotype.Component;
 import tr.av.lawfirm.bff.common.properties.ContactProperties;
 
 // WHY: refuse to start on a TTL mismatch: keeping data longer or shorter than the KVKK retention is worse than not starting.
+// WHY: InitializingBean, not SmartLifecycle, so the check runs during refresh, before the web server accepts traffic.
 @Component
 @EnableConfigurationProperties(ContactProperties.class)
-public class ContactIndexInitializer implements SmartLifecycle {
+public class ContactIndexInitializer implements InitializingBean {
 
     private static final Logger log = LoggerFactory.getLogger(ContactIndexInitializer.class);
 
@@ -26,7 +27,6 @@ public class ContactIndexInitializer implements SmartLifecycle {
 
     private final MongoTemplate mongo;
     private final Duration retention;
-    private volatile boolean running;
 
     public ContactIndexInitializer(MongoTemplate mongo, ContactProperties properties) {
         this.mongo = mongo;
@@ -34,7 +34,7 @@ public class ContactIndexInitializer implements SmartLifecycle {
     }
 
     @Override
-    public void start() {
+    public void afterPropertiesSet() {
         IndexOperations indexes = mongo.indexOps(ContactRequestDocument.COLLECTION);
         Optional<Duration> existingTtl = indexes.getIndexInfo().stream()
                 .filter(info -> TTL_INDEX.equals(info.getName()))
@@ -49,16 +49,5 @@ public class ContactIndexInitializer implements SmartLifecycle {
         indexes.createIndex(new Index().on("status", Sort.Direction.ASC).on("createdAt", Sort.Direction.DESC)
                 .named(INBOX_INDEX));
         log.info("contact_request.indexes_ready ttl_days={}", retention.toDays());
-        running = true;
-    }
-
-    @Override
-    public void stop() {
-        running = false;
-    }
-
-    @Override
-    public boolean isRunning() {
-        return running;
     }
 }

@@ -16,6 +16,19 @@ public record ContactRequest(
         @NotBlank @Pattern(regexp = "^\\d{4}-\\d{2}$") String privacyNoticeVersion,
         @Size(max = 200) String website) {
 
+    // WHY: validation must see the value that is stored, so padding cannot satisfy the minimum length.
+    public ContactRequest {
+        fullName = strip(fullName);
+        email = strip(email);
+        // WHY: the contract pattern accepts an all-space phone, so blank must mean "no phone", not a 400.
+        phone = phone == null || phone.isBlank() ? null : phone.strip();
+        message = strip(message);
+    }
+
+    private static String strip(String value) {
+        return value == null ? null : value.strip();
+    }
+
     public boolean honeypotFilled() {
         return website != null && !website.isBlank();
     }

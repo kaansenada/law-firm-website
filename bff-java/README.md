@@ -133,7 +133,7 @@ Decisions:
   2 minutes (greedy refill), so `Retry-After` is at most 120 s. Invalid and honeypot POSTs count too.
   Counters are per BFF instance and keyed by the client IP, which is never stored or logged.
   CORS exposes `Retry-After` so the browser can read it on the 429.
-- **Client IP (`TRUSTED_PROXIES`):** `server.forward-headers-strategy: native` (Tomcat `RemoteIpValve`,
+- **Client IP (`TRUSTED_PROXIES`):** `server.request.header.forwarded.strategy: web-server` (Tomcat `RemoteIpValve`,
   `server.tomcat.remoteip.internal-proxies`). `X-Forwarded-For` is honoured only when the TCP peer is
   in `TRUSTED_PROXIES` (comma-separated CIDR, always with `/`, e.g. `172.18.0.5/32`; empty = none),
   and the client IP is then the **rightmost** entry that is not a trusted proxy, i.e. the address the

@@ -150,18 +150,21 @@ components:
       properties:
         fullName:
           type: string
+          description: Leading and trailing whitespace is removed before the length checks.
           minLength: 2
           maxLength: 100
         email:
           type: string
+          description: Leading and trailing whitespace is removed before the format and length checks.
           format: email
           maxLength: 254
         phone:
           type: [string, 'null']
-          description: Optional. Digits, spaces, +, ( ) and - only.
+          description: Optional. Digits, spaces, +, ( ) and - only. Leading and trailing whitespace is removed before the pattern check, and a blank phone counts as no phone.
           pattern: '^\+?[0-9 ()\-]{7,20}$'
         message:
           type: string
+          description: Leading and trailing whitespace is removed before the length checks.
           minLength: 10
           maxLength: 2000
         privacyNoticeRead:
