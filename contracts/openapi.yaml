@@ -1,0 +1,278 @@
+openapi: 3.1.0
+info:
+  title: Law Firm BFF API
+  version: 0.1.0
+  description: |
+    The contract between the frontend and the BFF. Owner: backend-bff agent.
+    The frontend may call only these endpoints.
+servers:
+  - url: /api/v1
+
+paths:
+  /contact-requests:
+    post:
+      operationId: createContactRequest
+      summary: Submit the contact form
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ContactRequest' }
+            example:
+              fullName: Ayşe Yılmaz
+              email: ayse@example.com
+              phone: null
+              message: Kira sözleşmesi hakkında görüşmek istiyorum.
+              privacyNoticeRead: true
+              privacyNoticeVersion: "2026-12"
+              website: ""
+      responses:
+        '202':
+          description: |
+            Accepted. Also returned when the honeypot is filled,
+            so that bots cannot tell they were caught.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ContactAccepted' }
+              example:
+                status: RECEIVED
+        '400':
+          description: Validation failed
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ValidationProblem' }
+        '409':
+          description: privacyNoticeVersion is outdated (the page must be reloaded)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '429':
+          description: Too many requests
+          headers:
+            Retry-After:
+              schema: { type: integer, description: Seconds }
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /reviews:
+    get:
+      operationId: getReviews
+      summary: Normalized Google Maps reviews of the office
+      description: |
+        At most 5 reviews from Google Place Details, in Google's order, cached in memory by the BFF.
+        Returns UNAVAILABLE (with empty reviews and null rating fields) when the section is switched
+        off (it stays off until the firm approves showing reviews), when Google is not configured,
+        or when Google fails or times out. The reason is deliberately not exposed: the frontend
+        hides the reviews section in every UNAVAILABLE case.
+      responses:
+        '200':
+          description: |
+            Always 200. If Google fails, status is UNAVAILABLE and reviews is empty.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReviewsResponse' }
+              examples:
+                ok:
+                  summary: Reviews available
+                  value:
+                    status: OK
+                    averageRating: 4.8
+                    totalCount: 23
+                    googleMapsUri: https://maps.google.com/?cid=1234567890
+                    reviews:
+                      - authorName: Örnek Kullanıcı
+                        authorUri: https://www.google.com/maps/contrib/100000000000000000000/reviews
+                        profilePhotoUrl: https://lh3.googleusercontent.com/a/example=s128-c0x00000000-cc-rp-mo
+                        rating: 5
+                        relativeTime: 2 ay önce
+                        publishTime: "2026-10-12T09:30:00Z"
+                        text: Süreç hakkında açık ve anlaşılır bilgi verildi.
+                unavailable:
+                  summary: Switched off, not configured, or Google failed
+                  value:
+                    status: UNAVAILABLE
+                    averageRating: null
+                    totalCount: null
+                    googleMapsUri: null
+                    reviews: []
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /office:
+    get:
+      operationId: getOffice
+      summary: Office location and contact metadata
+      description: |
+        Static office data from the BFF configuration (no Google call). The same for every visitor,
+        so the response may be cached.
+      responses:
+        '200':
+          description: OK
+          headers:
+            Cache-Control:
+              description: Public and short-lived, for example `public, max-age=3600`.
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Office' }
+              example:
+                name: Av. Ayşe Örnek
+                address: "Örnek Mah. Örnek Sok. No:1 Kat:2, 35000 İzmir"
+                phone: "+90 232 000 00 00"
+                embedUrl: https://www.google.com/maps/embed/v1/place?key=EMBED_KEY&q=%C3%96rnek%20Mah.%20%C3%96rnek%20Sok.%20No%3A1%2C%2035000%20%C4%B0zmir&language=tr
+                directionsUrl: https://www.google.com/maps/dir/?api=1&destination=%C3%96rnek%20Mah.%20%C3%96rnek%20Sok.%20No%3A1%20Kat%3A2%2C%2035000%20%C4%B0zmir
+                openingHours: []
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+components:
+  responses:
+    InternalError:
+      description: |
+        Unexpected server error. The body is always this generic Problem: no exception name,
+        message or stack trace. The frontend shows a generic "try again later" message.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          example:
+            title: Beklenmeyen bir hata oluştu
+            status: 500
+            detail: Lütfen daha sonra tekrar deneyin.
+
+  schemas:
+    ContactRequest:
+      type: object
+      additionalProperties: false
+      required: [fullName, email, message, privacyNoticeRead, privacyNoticeVersion]
+      properties:
+        fullName:
+          type: string
+          minLength: 2
+          maxLength: 100
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        phone:
+          type: [string, 'null']
+          description: Optional. Digits, spaces, +, ( ) and - only.
+          pattern: '^\+?[0-9 ()\-]{7,20}$'
+        message:
+          type: string
+          minLength: 10
+          maxLength: 2000
+        privacyNoticeRead:
+          type: boolean
+          const: true
+          description: |
+            Acknowledgement that the KVKK aydınlatma metni was shown and read.
+            This is NOT açık rıza (explicit consent).
+        privacyNoticeVersion:
+          type: string
+          pattern: '^\d{4}-\d{2}$'
+          description: Must equal the server's current notice version, otherwise 409.
+        website:
+          type: string
+          description: Honeypot. Humans leave it empty.
+          maxLength: 200
+
+    ContactAccepted:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, const: RECEIVED }
+      example:
+        status: RECEIVED
+
+    Problem:
+      type: object
+      description: RFC 9457 Problem Details
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+
+    ValidationProblem:
+      allOf:
+        - $ref: '#/components/schemas/Problem'
+        - type: object
+          properties:
+            errors:
+              type: array
+              items:
+                type: object
+                required: [field, code]
+                properties:
+                  field: { type: string, example: email }
+                  code: { type: string, example: INVALID_FORMAT }
+                  message: { type: string, description: 'Turkish, user-facing' }
+
+    ReviewsResponse:
+      type: object
+      description: |
+        Every field is always present. With status UNAVAILABLE, averageRating, totalCount and
+        googleMapsUri are null and reviews is empty. With status OK, any of the three may still be
+        null when Google does not provide it, and reviews may be empty.
+      required: [status, averageRating, totalCount, googleMapsUri, reviews]
+      properties:
+        status:
+          type: string
+          enum: [OK, UNAVAILABLE]
+        averageRating: { type: [number, 'null'], minimum: 1, maximum: 5 }
+        totalCount: { type: [integer, 'null'], minimum: 0 }
+        googleMapsUri:
+          type: [string, 'null']
+          format: uri
+          description: Link for "Google'da tüm yorumları gör"
+        reviews:
+          type: array
+          maxItems: 5
+          items: { $ref: '#/components/schemas/Review' }
+
+    Review:
+      type: object
+      description: Every field is always present; the nullable ones are null when Google does not provide them.
+      required: [authorName, authorUri, profilePhotoUrl, rating, relativeTime, publishTime, text]
+      properties:
+        authorName: { type: string }
+        authorUri:
+          type: [string, 'null']
+          format: uri
+          description: Required by Google's attribution rules. Link the author name to it.
+        profilePhotoUrl: { type: [string, 'null'], format: uri }
+        rating: { type: integer, minimum: 1, maximum: 5 }
+        relativeTime:
+          type: string
+          description: Turkish relative date from Google, shown as it is.
+          example: 2 ay önce
+        publishTime: { type: [string, 'null'], format: date-time }
+        text: { type: string }
+
+    Office:
+      type: object
+      required: [name, address, phone, embedUrl, directionsUrl, openingHours]
+      properties:
+        name: { type: string }
+        address: { type: string }
+        phone:
+          type: [string, 'null']
+          description: Always present; null when the firm has not configured a phone number.
+        embedUrl:
+          type: string
+          format: uri
+          description: |
+            Maps Embed API iframe src (uses the public, referrer-restricted key). In local
+            development without an embed key the URL has no `key` parameter, so Google shows
+            its own error box inside the iframe.
+        directionsUrl:
+          type: string
+          format: uri
+          description: Google Maps directions link (no key). Open it in a new tab.
+        openingHours:
+          type: array
+          description: Display lines in Turkish, in order. May be empty.
+          items: { type: string, example: "Pazartesi: 09:00–18:00" }

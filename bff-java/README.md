@@ -1,0 +1,212 @@
+# bff-java: Spring Boot BFF
+
+Java 21, Spring Boot 4.2.1, Maven (wrapper included), MongoDB 8.
+The API is defined in [`../contracts/openapi.yaml`](../contracts/openapi.yaml). Read the contract first.
+
+## Run
+
+The Maven wrapper needs JDK 21 on `JAVA_HOME`. Check with `java -version`.
+
+```bash
+# 1. MongoDB only (from the repo root). Copy the env file first, once:
+cp infra/compose/.env.example infra/compose/.env
+docker compose -f infra/compose/compose.yaml up -d mongo
+
+# 2. The BFF on the host (uses the defaults in application.yml: localhost Mongo, reviews off).
+#    OFFICE_NAME and OFFICE_ADDRESS have no default: set them or the BFF refuses to start.
+cd bff-java
+export OFFICE_NAME="Av. Ayşe Örnek" OFFICE_ADDRESS="Örnek Mah. Örnek Sok. No:1 Kat:2, 35000 İzmir"
+./mvnw spring-boot:run          # Windows: mvnw.cmd spring-boot:run
+```
+
+Or run the whole stack in containers:
+
+```bash
+docker compose -f infra/compose/compose.yaml up --build
+```
+
+Health check: <http://localhost:8080/actuator/health>. `health` is the only actuator endpoint exposed.
+
+Configuration: every environment variable in the root `README.md` maps to a property in
+`src/main/resources/application.yml` and is validated at startup. Invalid config stops the app.
+
+## Configuration rules
+
+- **`.env`:** copy `infra/compose/.env.example` to `infra/compose/.env` and fill it in. Never commit
+  `.env`; it is git-ignored. The example holds placeholders only. No real secret goes in
+  `application.yml`.
+- **Secret values:** `GOOGLE_PLACES_API_KEY`, `MAIL_PASSWORD`, and `MONGODB_URI` in production
+  (it contains credentials).
+- **Public value:** `GOOGLE_MAPS_EMBED_API_KEY` ends up in the browser by design.
+- **Google keys:** restrict the Places key to "Places API (New)" and the server's IP address.
+  Restrict the Embed key to "Maps Embed API" and the site's HTTP referrers. The two must be
+  different keys.
+- **`REVIEWS_ENABLED`:** keep it `false` until the firm approves showing reviews (Avukatlık Kanunu
+  m.55 / TBB rules).
+- **`REVIEWS_CACHE_TTL`:** an ISO-8601 duration. Check the current Google Maps Platform caching terms
+  before you change it.
+- **`OFFICE_PHONE`:** digits, spaces, `+`, `( )` and `-` only.
+- **`OFFICE_MAP_QUERY`:** the example is a fictional address. Replace it with `GOOGLE_PLACE_ID` once
+  the firm's own Google listing is known.
+- **`OFFICE_OPENING_HOURS`:** commas are allowed inside a line, for example
+  `Pazartesi–Cuma: 09:00–18:00;Cumartesi–Pazar: Kapalı`.
+- **`CONTACT_RATE_LIMIT`:** format `<requests>/<amount><s|m|h|d>`.
+- **`TRUSTED_PROXIES`:** a value without `/` is read by Tomcat as a regex, so always use CIDR. Do not
+  use a whole Docker network (for example `172.16.0.0/12`) while the BFF port is published, because
+  the bridge gateway would then be trusted and could fake the header.
+- **SMTP provider:** sending mail through a provider abroad is a KVKK cross-border transfer (art. 9).
+  Record the provider choice in an ADR. Locally, `MAIL_HOST=mailpit` and port 1025 need no
+  credentials.
+- **Health:** the mail health indicator is off, so an SMTP outage does not mark the BFF `DOWN`
+  (the contact request is stored first).
+- **Mailpit:** local only. Never enable the `mail` profile on a server, because the inbox has no
+  authentication. For a BFF started with `./mvnw`, SMTP is on `localhost:1025`.
+- **Ports:** compose publishes MongoDB, the BFF and Mailpit on `127.0.0.1` only.
+
+## MongoDB init script (`infra/compose/mongo-init/init.js`)
+
+- It runs once, on the first start of an empty `mongo-data` volume. It is idempotent, so you can
+  also run it by hand: `mongosh lawfirm init.js`.
+- Its `DB_NAME` must match the database in `MONGODB_URI`. Its `CONTACT_RETENTION_DAYS` must match
+  the env variable of the same name (TTL seconds = days × 86400).
+- `one_active_notice` allows at most one active privacy notice. The BFF checks that exactly one exists.
+- **Placeholder:** `contentSha256` of notice `2026-12` is all zeros. Once the firm approves the notice
+  text, replace it with the SHA-256 of that exact text.
+
+## Docker image (`Dockerfile`)
+
+- The build stage uses the official Maven image instead of `./mvnw`, so the build does not depend
+  on curl or wget in the base image. Keep its Maven/JDK line in step with `.mvn/wrapper`.
+- The image build skips tests. Tests run with `./mvnw verify` locally or in CI, because they need
+  Docker for Testcontainers.
+- The runtime does not force the Turkish locale: the code must be locale-safe on any host.
+
+## Dependencies (`pom.xml`)
+
+- Spring Boot 4.2.1 was the latest GA on 2026-12-21. Record version changes in `docs/adr/0001`.
+- Bucket4j, WireMock and the request validator are not managed by the Spring Boot BOM, so their
+  versions are pinned in `pom.xml`.
+- `wiremock-standalone` (the shaded jar) avoids Jetty and Jackson clashes with Spring Boot 4.
+- Boot 4 moved `@WebMvcTest` and `@AutoConfigureMockMvc` into `spring-boot-starter-webmvc-test`.
+
+## Test
+
+```bash
+./mvnw verify
+```
+
+- Tests run under the `tr_TR` locale (Surefire `argLine`), so Turkish-I bugs fail the build.
+- `BffApplicationSmokeTest` and `ContactPersistenceTest` start MongoDB 8 with Testcontainers. They
+  are **skipped** when Docker is not running. Every other test runs without Docker.
+- `ContactContractTest`, `OfficeContractTest` and `ReviewsContractTest` validate every request and response against `../contracts/openapi.yaml`
+  with swagger-request-validator (`com.atlassian.oai:openapi-request-validator-core`, its 3.x name).
+- `PlacesClientTest` runs the Places client against a local WireMock stub. No test calls Google.
+
+## Package map (`tr.av.lawfirm.bff`, package by feature)
+
+| Package | Responsibility |
+|---|---|
+| `contact/` | `POST /api/v1/contact-requests`: validation, honeypot, rate limit, notice-version check, storage, mail |
+| `reviews/` | `GET /api/v1/reviews`: Places API (New) client, mapping, Caffeine cache, fallback |
+| `office/` | `GET /api/v1/office`: static office data, Maps Embed `embedUrl`, directions link |
+| `privacy/` | Current KVKK privacy notice version (config + active document in `privacy_notices`) |
+| `common/` | `ApiExceptionHandler` (RFC 9457), `CorsConfig` (`/api/**` only), `ClockConfig`, `MongoConfig` (no `_class`) |
+| `common/properties/` | Validated `@ConfigurationProperties` records for every env variable |
+
+New endpoints follow `.github/prompts/new-endpoint.md`: contract first, then code and a contract test.
+
+## Contact endpoint (`POST /api/v1/contact-requests`)
+
+Order of checks, and what the visitor gets:
+
+| Step | Result |
+|---|---|
+| Rate limit (Bucket4j, in memory, per client IP, before the body is read) | 429 `Problem` + `Retry-After` (seconds) |
+| Bean Validation / unknown field / unreadable body | 400 `ValidationProblem` |
+| Honeypot `website` not blank | 202 `{"status":"RECEIVED"}`; nothing stored, nothing mailed |
+| `privacyNoticeVersion` is not `PRIVACY_NOTICE_CURRENT_VERSION` | 409 `Problem` (reload the page) |
+| Store in `contact_requests` | failure: generic 500 `Problem` (nothing accepted) |
+| Mail to `CONTACT_NOTIFY_TO` | 202 in every case (see below) |
+
+Decisions:
+- **Rate limit:** `CONTACT_RATE_LIMIT=5/10m` means a burst of 5 POSTs per IP, then one more every
+  2 minutes (greedy refill), so `Retry-After` is at most 120 s. Invalid and honeypot POSTs count too.
+  Counters are per BFF instance and keyed by the client IP, which is never stored or logged.
+  CORS exposes `Retry-After` so the browser can read it on the 429.
+- **Client IP (`TRUSTED_PROXIES`):** `server.forward-headers-strategy: native` (Tomcat `RemoteIpValve`,
+  `server.tomcat.remoteip.internal-proxies`). `X-Forwarded-For` is honoured only when the TCP peer is
+  in `TRUSTED_PROXIES` (comma-separated CIDR, always with `/`, e.g. `172.18.0.5/32`; empty = none),
+  and the client IP is then the **rightmost** entry that is not a trusted proxy, i.e. the address the
+  proxy appended. A visitor's own `X-Forwarded-For` (the leftmost entries, which nginx's
+  `$proxy_add_x_forwarded_for` keeps) cannot pick a new bucket. From any other peer the header is ignored.
+  The default is loopback only (`127.0.0.0/8,::1/128`), **not** Tomcat's "all private ranges": inside
+  Docker that would trust the bridge gateway, which every client of a published port appears as.
+  Production: set it to the reverse proxy's own address. If it is missing behind a proxy, all visitors
+  share the proxy's bucket (5 POSTs per 10 min in total), so set it before go-live.
+  The previous `framework` strategy took the **leftmost** entry and let a client bypass the limit;
+  `ContactClientIpTrustedProxyTest` and `ContactClientIpUntrustedPeerTest` (real Tomcat) guard this.
+- **Mail failure:** the request is stored *before* the mail is sent. If sending fails, the BFF logs
+  `contact_request.notification_failed id=<id> type=<exception class>` (no address, no message text)
+  and still answers 202, because the request is safe in MongoDB and a retry by the visitor would only
+  create a duplicate. There is no automatic resend yet: the firm must watch for that log event.
+  SMTP connect/read/write timeouts are 5 s each.
+- **No notification configured:** with `CONTACT_NOTIFY_TO` empty (the dev default) no mail is sent
+  and requests are only stored. `MAIL_FROM` is required whenever `CONTACT_NOTIFY_TO` is set.
+- **Mail content:** the body contains the visitor's data (the firm must answer); the subject has no
+  personal data; `Reply-To` is the visitor's address. The firm's mailbox is a KVKK storage location.
+- **Indexes:** `ContactIndexInitializer` ensures `ttl_createdAt` (`CONTACT_RETENTION_DAYS` × 86400 s)
+  and `status_createdAt` at startup, with the same names as `mongo-init/init.js`. A TTL index with a
+  different retention stops the BFF at startup.
+- **Unknown JSON fields** are rejected (`spring.jackson.deserialization.fail-on-unknown-properties`),
+  because the contract's `ContactRequest` has `additionalProperties: false`.
+
+Local mail: `docker compose -f infra/compose/compose.yaml --profile mail up --build`, then open the
+Mailpit inbox at <http://localhost:8025>. Set `MAIL_FROM` and `CONTACT_NOTIFY_TO` in `.env`.
+
+## Office endpoint (`GET /api/v1/office`)
+
+- **Source:** static configuration (`bff.office.*`, validated at startup), not Google Places.
+  `OFFICE_NAME` and `OFFICE_ADDRESS` are required; `OFFICE_PHONE`, `GOOGLE_PLACE_ID`,
+  `OFFICE_MAP_QUERY` and `OFFICE_OPENING_HOURS` (lines separated by `;`) are optional.
+  A blank phone is sent as `"phone": null`. The response is built once at startup.
+- **`embedUrl`:** `https://www.google.com/maps/embed/v1/place?key=…&q=…&language=tr`, with only the
+  Maps Embed key (`GOOGLE_MAPS_EMBED_API_KEY`), never the Places key. `q` is `place_id:<GOOGLE_PLACE_ID>`
+  when set, otherwise `OFFICE_MAP_QUERY`, otherwise the address.
+- **No embed key (dev):** the URL is still valid but has no `key` parameter, so Google shows its own
+  error box inside the iframe; the BFF logs `office.embed_key_missing` once at startup. Production must set the key.
+- **`directionsUrl`:** `https://www.google.com/maps/dir/?api=1&destination=<address>` plus
+  `destination_place_id` when a place ID is set. No key.
+- Every value is percent-encoded (UTF-8, spaces as `%20`).
+- **Caching:** `Cache-Control: max-age=3600, public` on the 200. Errors are the generic 500 `Problem`, not cached.
+
+## Reviews endpoint (`GET /api/v1/reviews`)
+
+Always **200** with a `ReviewsResponse`. Every field is always present.
+
+| Situation | Response | Google called? |
+|---|---|---|
+| `REVIEWS_ENABLED=false` (**the default; stays false until the firm approves**) | `{status: UNAVAILABLE, reviews: []}`, other fields `null` | no |
+| `GOOGLE_PLACES_API_KEY` or `GOOGLE_PLACE_ID` blank | the same `UNAVAILABLE` | no |
+| Google answers | `status: OK`, rating, count, Maps link, up to 5 reviews | once per cache TTL |
+| Timeout, HTTP error, unreadable body, mapping error | the same `UNAVAILABLE` | yes (then cached 1 min) |
+
+- **Startup check:** `REVIEWS_ENABLED=true` with a blank key or place ID stops the BFF at startup
+  (the service also guards it). `GOOGLE_PLACE_ID` must match `[A-Za-z0-9_-]{10,300}`, because it goes
+  into the URL path. The firm's real Place ID is not known yet, so it is blank in `.env.example`.
+- **Request:** `GET https://places.googleapis.com/v1/places/{GOOGLE_PLACE_ID}?languageCode={GOOGLE_PLACES_LANGUAGE}`.
+  The key goes in the `X-Goog-Api-Key` header (never in the URL), with
+  `X-Goog-FieldMask: rating,userRatingCount,googleMapsUri,reviews` (never `*`). The mask decides the
+  price tier, so check Google's pricing before you add a field. Connect and request
+  timeouts are both `GOOGLE_PLACES_TIMEOUT_MS`. Redirects are not followed.
+- **Mapping (`PlacesMapper`):** Google's order, at most 5. `text` is `text.text`, then `originalText.text`.
+  `relativeTime` is Google's `relativePublishTimeDescription` (Turkish with `languageCode=tr`).
+  A review is dropped if its text, author name or relative time is blank, or its rating is not 1–5.
+  URLs that are not absolute http(s) become `null`. `publishTime` is normalized to UTC ISO-8601.
+  `authorUri` is kept, because Google's attribution rules require it.
+- **Cache:** Caffeine, in memory, one entry. A successful answer is kept for `REVIEWS_CACHE_TTL`
+  (`PT30M`); a failure is kept for 1 minute (or the TTL, if shorter), so an outage does not send every
+  visit to Google. Concurrent requests share one Google call. Reviews are **never** written to MongoDB.
+  There is no "serve the last good value after the TTL" fallback, so nothing is kept longer than the TTL.
+- **Logs:** `reviews.disabled` / `reviews.not_configured` once at startup, `places.fetch_ok reviews=<count>`,
+  and `places.fetch_failed reason=<TIMEOUT|HTTP_ERROR|IO_ERROR|INVALID_RESPONSE|UNEXPECTED> status=<code|->`.
+  Never review text, author names, Google's error body or the key.

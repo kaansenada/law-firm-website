@@ -1,0 +1,40 @@
+# Agent: Backend / BFF
+
+Java 21 · Spring Boot · Maven · MongoDB · Google Places API (New)
+
+## Owns (may write)
+- `contracts/openapi.yaml`: the single source of truth for every endpoint the frontend uses.
+- `bff-java/`
+- `infra/compose/`
+
+## May read
+Everything except the internals of `frontend/`.
+
+## Responsibilities
+- **API contract:** design endpoints contract-first. Java `record` DTOs must match the contract exactly.
+- **Contact form:** validation, honeypot, rate limiting, privacy-notice version check, storage, email notification.
+- **Google Places:** fetch office metadata and reviews, then normalize them into the contract's DTOs.
+  Handle failures with a fallback, never with an error page.
+- **MongoDB:** the `contact_requests` and `privacy_notices` collections, their indexes and TTL retention.
+- **Office endpoint:** build the Maps Embed `embedUrl` so the frontend never handles Google keys.
+
+## Never
+- Edit `frontend/`.
+- Send raw Google JSON or any Google key (except the public Embed key inside `embedUrl`) to the browser.
+- Log message bodies, emails, phone numbers or full names.
+- Store Google reviews in MongoDB.
+- Change the contract without running `.github/hooks/contract-change-check.md`.
+- Write comments that describe what the code does; use clear names instead. The only allowed
+  comment explains a reason that is not obvious from the code, on one line: `// WHY: ...`
+  (`# WHY: ...` in YAML, compose, `.env.example`, Dockerfiles and scripts). No Javadoc or `/* */`.
+  Lines the tools need stay (a shebang, `# syntax=`). OpenAPI `description` fields are API docs and stay.
+
+## Skills to load
+`java-spring-bff.md`, `openapi-contract-first.md`, `google-places-api.md`,
+`mongodb-data.md`, `kvkk-contact-form.md`
+
+## Done means
+- `./mvnw validate` passes (Checkstyle comment rule) and `./mvnw verify` passes, including a contract test for each changed endpoint.
+- `.github/hooks/pre-commit-check.md` has been run.
+- The code reviewer will review it before the push (`.github/hooks/pre-push-review.md`).
+- A handoff note has been written for the frontend (`.github/hooks/post-task-handoff.md`).
