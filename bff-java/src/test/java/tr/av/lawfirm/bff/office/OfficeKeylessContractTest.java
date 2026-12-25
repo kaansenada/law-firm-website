@@ -36,7 +36,8 @@ class OfficeKeylessContractTest {
 
         assertThat(response.getStatus()).isEqualTo(200);
         assertThat(response.getContentAsString(StandardCharsets.UTF_8))
-                .contains("\"embedUrl\":\"https://www.google.com/maps?q=%C3%96rnek%20Mah.%20%C3%96rnek%20Cad."
+                .contains("\"embedUrl\":\"https://www.google.com/maps?q=%C3%96rnek%20Hukuk%20B%C3%BCrosu%2C%20"
+                        + "%C3%96rnek%20Mah.%20%C3%96rnek%20Cad."
                         + "%20No%3A1%2C%2034000%20Be%C5%9Fikta%C5%9F%2F%C4%B0stanbul&output=embed&hl=tr\"")
                 .doesNotContain("key=")
                 .doesNotContain("places-key-must-never-leak");

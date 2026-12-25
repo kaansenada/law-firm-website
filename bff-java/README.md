@@ -173,8 +173,10 @@ Mailpit inbox at <http://localhost:8025>. Set `MAIL_FROM` and `CONTACT_NOTIFY_TO
   Maps Embed key (`GOOGLE_MAPS_EMBED_API_KEY`), never the Places key. `q` is `place_id:<GOOGLE_PLACE_ID>`
   when set, otherwise `OFFICE_MAP_QUERY`, otherwise the address.
 - **No embed key (dev):** a blank or missing key gives the keyless fallback
-  `https://www.google.com/maps?q=<address>&output=embed&hl=tr` (same host, so the frame-src stays valid).
-  It always uses `OFFICE_ADDRESS`, never `place_id:` or `OFFICE_MAP_QUERY`. This format is unofficial and kept
+  `https://www.google.com/maps?q=<name>, <map query or address>&output=embed&hl=tr` (same host, so the
+  frame-src stays valid). `q` is `OFFICE_NAME`, a comma, then `OFFICE_MAP_QUERY` (or `OFFICE_ADDRESS` when it is
+  not set); the name makes Google pin the firm's listing, not a nearby building. It never uses `place_id:`, which
+  the keyless format cannot resolve. This format is unofficial and kept
   only for local use; the BFF logs `office.embed_key_missing` once at startup. Production must set the key.
 - **`directionsUrl`:** `https://www.google.com/maps/dir/?api=1&destination=<address>` plus
   `destination_place_id` when a place ID is set. No key.

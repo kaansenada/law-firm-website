@@ -67,12 +67,18 @@ class OfficeServiceTest {
         assertThat(office.phone()).isNull();
     }
 
-    static final String KEYLESS_ADDRESS_URL = "https://www.google.com/maps?q="
+    static final String ENCODED_NAME_PREFIX = "%C3%96rnek%20Hukuk%20B%C3%BCrosu%2C%20";
+
+    static final String KEYLESS_ADDRESS_URL = "https://www.google.com/maps?q=" + ENCODED_NAME_PREFIX
             + "%C3%96rnek%20Mah.%20%C3%96rnek%20Cad.%20No%3A1%20%26%202%2C%2034000%20Be%C5%9Fikta%C5%9F%2F%C4%B0stanbul"
             + "&output=embed&hl=tr";
 
+    static final String KEYLESS_MAP_QUERY_URL = "https://www.google.com/maps?q=" + ENCODED_NAME_PREFIX
+            + "%C3%96rnek%20Cad.%20No%3A1%2C%20Be%C5%9Fikta%C5%9F"
+            + "&output=embed&hl=tr";
+
     @Test
-    void withoutEmbedKeyTheMapIsTheKeylessAddressEmbed(CapturedOutput output) {
+    void withoutEmbedKeyOrMapQueryTheKeylessMapSearchesByNameAndAddress(CapturedOutput output) {
         Office office = new OfficeService(properties(null, null, null), new MapsEmbedProperties(null)).office();
 
         assertThat(office.embedUrl()).isEqualTo(KEYLESS_ADDRESS_URL);
@@ -92,12 +98,20 @@ class OfficeServiceTest {
     }
 
     @Test
-    void withoutEmbedKeyAPlaceIdAndMapQueryAreIgnoredForTheAddress() {
-        Office office = new OfficeService(properties(null, PLACE_ID, "Örnek Hukuk Bürosu Beşiktaş"),
+    void withoutEmbedKeyTheKeylessMapSearchesByNameAndMapQueryAndIgnoresThePlaceId() {
+        Office office = new OfficeService(properties(null, PLACE_ID, "Örnek Cad. No:1, Beşiktaş"),
                 new MapsEmbedProperties(null)).office();
 
-        assertThat(office.embedUrl()).isEqualTo(KEYLESS_ADDRESS_URL).doesNotContain("place_id");
+        assertThat(office.embedUrl()).isEqualTo(KEYLESS_MAP_QUERY_URL).doesNotContain("place_id");
         assertThat(office.directionsUrl()).contains("&destination_place_id=" + PLACE_ID);
+        assertValidUri(office.embedUrl());
+    }
+
+    @Test
+    void withoutEmbedKeyAndWithoutMapQueryTheKeylessMapFallsBackToNameAndAddress() {
+        Office office = new OfficeService(properties(null, PLACE_ID, null), new MapsEmbedProperties(null)).office();
+
+        assertThat(office.embedUrl()).isEqualTo(KEYLESS_ADDRESS_URL).doesNotContain("place_id");
     }
 
     @Test

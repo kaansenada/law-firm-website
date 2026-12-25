@@ -52,9 +52,11 @@ public class OfficeService {
                 + "&language=" + LANGUAGE;
     }
 
-    // WHY: the keyless format cannot resolve place_id, so it always searches by address.
+    // WHY: keyless cannot use place_id; the name makes Google pin the firm's listing, not a nearby building.
     static String keylessEmbedUrl(OfficeProperties properties) {
-        return KEYLESS_EMBED_BASE + "?q=" + encode(properties.address()) + "&output=embed&hl=" + LANGUAGE;
+        String location = properties.mapQuery() != null ? properties.mapQuery() : properties.address();
+        String q = properties.name() + ", " + location;
+        return KEYLESS_EMBED_BASE + "?q=" + encode(q) + "&output=embed&hl=" + LANGUAGE;
     }
 
     static String directionsUrl(OfficeProperties properties) {

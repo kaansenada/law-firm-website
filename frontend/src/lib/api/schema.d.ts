@@ -166,8 +166,9 @@ export interface components {
              * Format: uri
              * @description Maps Embed API iframe src (uses the public, referrer-restricted key). In local
              *     development without an embed key it is a keyless fallback on the same host,
-             *     `https://www.google.com/maps?q=<address>&output=embed&hl=tr`, which searches by
-             *     the office address (never by place ID). Use it as the iframe src either way.
+             *     `https://www.google.com/maps?q=<name>, <map query or address>&output=embed&hl=tr`,
+             *     which searches by the office name plus the map query (or the address when no map
+             *     query is set), never by place ID. Use it as the iframe src either way.
              */
             embedUrl: string;
             /**
