@@ -1,0 +1,102 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { PRIVACY_NOTICE_VERSION } from '../lib/kvkk/notice';
+import { SITE_NAME } from '../lib/site';
+---
+
+<BaseLayout
+  title="KVKK Aydınlatma Metni | Av. Ayşe Örnek Hukuk Bürosu"
+  description="İletişim formu ile paylaşılan kişisel verilerin işlenmesine ilişkin 6698 sayılı KVKK kapsamındaki aydınlatma metni."
+>
+  <article class="prose">
+    <h1>Kişisel Verilerin Korunması Hakkında Aydınlatma Metni</h1>
+
+    <div class="notice notice--draft" role="note">
+      <p><strong>TASLAK:</strong> Bu metin bir yer tutucudur ve henüz büro tarafından onaylanmamıştır.</p>
+      <p>
+        Köşeli parantez içindeki bölümler büro tarafından doldurulacaktır. Yayından önce son metin büro tarafından
+        onaylanmalıdır.
+      </p>
+    </div>
+
+    <p>Sürüm: {PRIVACY_NOTICE_VERSION}</p>
+
+    <p>
+      Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu'nun ("KVKK") 10. maddesi uyarınca, internet sitesindeki
+      iletişim formu aracılığıyla paylaştığınız kişisel verilerin nasıl işlendiği hakkında sizi bilgilendirmek amacıyla
+      hazırlanmıştır.
+    </p>
+
+    <h2>1. Veri sorumlusu</h2>
+    <p>
+      Veri sorumlusu {SITE_NAME} (Av. Ayşe Örnek) olup iletişim bilgileri şunlardır: [adres], [e-posta adresi], [baro
+      ve sicil numarası].
+    </p>
+
+    <h2>2. İşlenen kişisel veriler</h2>
+    <p>İletişim formu aracılığıyla yalnızca aşağıdaki veriler alınır:</p>
+    <ul>
+      <li>Ad soyad</li>
+      <li>E-posta adresi</li>
+      <li>Telefon numarası (isteğe bağlı)</li>
+      <li>Mesaj içeriği</li>
+      <li>Aydınlatma metninin okunduğuna ilişkin kayıt ve bu kaydın tarihi</li>
+    </ul>
+    <p>
+      Lütfen mesajınızda özel nitelikli kişisel veri (örneğin sağlık bilgisi veya ceza mahkûmiyetine ilişkin bilgi)
+      paylaşmayınız.
+    </p>
+
+    <h2>3. İşleme amacı</h2>
+    <p>
+      Kişisel verileriniz, iletişim formu ile gönderdiğiniz talebe yanıt verilmesi ve sizinle iletişime geçilmesi
+      amacıyla işlenir. [Büro tarafından eklenecek diğer amaçlar, varsa.]
+    </p>
+
+    <h2>4. Hukuki sebep ve toplama yöntemi</h2>
+    <p>
+      Kişisel verileriniz, internet sitesindeki iletişim formu aracılığıyla elektronik ortamda toplanır. İşlemenin
+      dayandığı hukuki sebep, KVKK'nın 5. maddesi kapsamında [büro tarafından belirlenecek hukuki sebep] olarak
+      belirlenmiştir.
+    </p>
+
+    <h2>5. Kişisel verilerin aktarıldığı alıcılar</h2>
+    <p>
+      Kişisel verileriniz, talebinizin iletilmesi ve saklanması için kullanılan hizmet sağlayıcılara [barındırma ve
+      e-posta hizmet sağlayıcıları ile bulundukları ülke] aktarılabilir. [Yurt dışına aktarım varsa: KVKK'nın 9.
+      maddesi kapsamındaki dayanak.] [Diğer alıcılar, varsa.]
+    </p>
+
+    <h2>6. Saklama süresi</h2>
+    <p>
+      İletişim formu ile gönderilen talepler [saklama süresi] boyunca saklanır ve bu sürenin sonunda silinir. Talebinize
+      ilişkin e-posta yazışmaları için [e-posta kayıtlarının saklama süresi] uygulanır.
+    </p>
+
+    <h2>7. KVKK'nın 11. maddesi kapsamındaki haklarınız</h2>
+    <p>Veri sorumlusuna başvurarak aşağıdaki haklarınızı kullanabilirsiniz:</p>
+    <ul>
+      <li>Kişisel verilerinizin işlenip işlenmediğini öğrenme</li>
+      <li>Kişisel verileriniz işlenmişse buna ilişkin bilgi talep etme</li>
+      <li>Kişisel verilerinizin işlenme amacını ve bunların amacına uygun kullanılıp kullanılmadığını öğrenme</li>
+      <li>Yurt içinde veya yurt dışında kişisel verilerinizin aktarıldığı üçüncü kişileri bilme</li>
+      <li>Kişisel verilerinizin eksik veya yanlış işlenmiş olması hâlinde bunların düzeltilmesini isteme</li>
+      <li>KVKK'nın 7. maddesindeki şartlar çerçevesinde kişisel verilerinizin silinmesini veya yok edilmesini isteme</li>
+      <li>Düzeltme, silme veya yok etme işlemlerinin, verilerin aktarıldığı üçüncü kişilere bildirilmesini isteme</li>
+      <li>
+        İşlenen verilerin münhasıran otomatik sistemler vasıtasıyla analiz edilmesi suretiyle aleyhinize bir sonucun
+        ortaya çıkmasına itiraz etme
+      </li>
+      <li>
+        Kişisel verilerinizin kanuna aykırı olarak işlenmesi sebebiyle zarara uğramanız hâlinde zararın giderilmesini
+        talep etme
+      </li>
+    </ul>
+
+    <h2>8. Başvuru yöntemi</h2>
+    <p>
+      Haklarınıza ilişkin taleplerinizi [başvuru yöntemi ve adresi] üzerinden iletebilirsiniz. Başvurular, Veri
+      Sorumlusuna Başvuru Usul ve Esasları Hakkında Tebliğ'e uygun olarak değerlendirilir.
+    </p>
+  </article>
+</BaseLayout>
