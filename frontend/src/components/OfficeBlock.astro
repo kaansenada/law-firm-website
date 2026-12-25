@@ -3,21 +3,22 @@ import { loadOffice, telHref } from '../lib/office';
 
 interface Props {
   headingLevel?: 2 | 3;
+  id?: string;
 }
 
-const { headingLevel = 2 } = Astro.props;
+const { headingLevel = 2, id = 'buro-bilgileri' } = Astro.props;
 const office = await loadOffice();
 
 const Heading = `h${headingLevel}` as 'h2' | 'h3';
 const SubHeading = `h${headingLevel + 1}` as 'h3' | 'h4';
-const headingId = 'buro-bilgileri';
+const headingId = `${id}-baslik`;
 // WHY: the Maps Embed key is referrer-restricted, so Google needs our origin, but nothing more of the page URL.
 const mapReferrerPolicy = 'strict-origin-when-cross-origin';
 ---
 
 {
   office && (
-    <section class="office" aria-labelledby={headingId}>
+    <section id={id} class="office" aria-labelledby={headingId}>
       <Heading id={headingId} class="office__heading">
         Büro bilgileri
       </Heading>

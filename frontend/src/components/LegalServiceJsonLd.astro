@@ -3,14 +3,15 @@ import { loadOffice } from '../lib/office';
 
 const office = await loadOffice();
 
+// WHY: no hasMap, because embedUrl is an iframe-only Maps Embed API URL with a key, not a map page schema.org expects.
 const structuredData = office && {
   '@context': 'https://schema.org',
   '@type': 'LegalService',
   name: office.name,
+  // WHY: the contract gives the address as one display string, so it cannot be split into a PostalAddress here.
   address: office.address,
   ...(office.phone ? { telephone: office.phone } : {}),
   url: new URL('/', Astro.site).href,
-  hasMap: office.directionsUrl,
 };
 
 // WHY: a "</script>" inside a value would end the script element early, so "<" is escaped as a JSON unicode escape.

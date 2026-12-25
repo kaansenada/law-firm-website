@@ -27,10 +27,15 @@ async function fetchOfficeOnce(): Promise<Office | null> {
   }
 }
 
-// WHY: several components on several pages need the office data; caching the promise means one request and one warning per build.
+// WHY: several components share one request per build, but a failure is not kept so `astro dev` recovers once the BFF is up.
 export function loadOffice(): Promise<Office | null> {
-  officePromise ??= fetchOfficeOnce();
-  return officePromise;
+  if (officePromise) return officePromise;
+  const attempt = fetchOfficeOnce();
+  officePromise = attempt;
+  void attempt.then((office) => {
+    if (office === null && officePromise === attempt) officePromise = undefined;
+  });
+  return attempt;
 }
 
 export function telHref(phone: string): string {

@@ -87,4 +87,14 @@ describe('getOffice', () => {
     respondWith(500, { status: 500 });
     await expect(getOffice('http://localhost:8080/api/v1')).rejects.toEqual(new ApiError('getOffice', 500));
   });
+
+  it('passes its abort signal to fetch', async () => {
+    const fetchMock = respondWith(200, {});
+    const controller = new AbortController();
+    await getOffice('http://localhost:8080/api/v1', controller.signal);
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://localhost:8080/api/v1/office',
+      expect.objectContaining({ signal: controller.signal }),
+    );
+  });
 });
