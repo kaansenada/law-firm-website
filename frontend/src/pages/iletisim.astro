@@ -4,10 +4,11 @@ import OfficeBlock from '../components/OfficeBlock.astro';
 import ContactForm from '../components/islands/ContactForm';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { PRIVACY_NOTICE_PATH } from '../lib/kvkk/notice';
+import { pageTitle } from '../lib/site';
 ---
 
 <BaseLayout
-  title="İletişim | Av. Ayşe Örnek Hukuk Bürosu"
+  title={pageTitle('İletişim')}
   description="Büroya iletişim formu ile ulaşabilirsiniz. Formdaki bilgiler yalnızca talebinize yanıt vermek için kullanılır."
 >
   <LegalServiceJsonLd slot="head" />

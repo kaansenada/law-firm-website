@@ -1,8 +1,9 @@
-import { useId, useRef, useState, type ChangeEvent, type SubmitEvent } from 'react';
+import { useEffect, useId, useRef, useState, type ChangeEvent, type SubmitEvent } from 'react';
 import { createContactRequest, type ContactResult, type FieldError } from '../../lib/api/client';
 import {
   CONTACT_FIELDS,
   LIMITS,
+  PHONE_INPUT_MAX_LENGTH,
   SERVER_FALLBACK_MESSAGES,
   formatWait,
   isContactField,
@@ -13,6 +14,8 @@ import {
   type FieldErrors,
 } from '../../lib/contact/validation';
 import { PRIVACY_NOTICE_PATH, PRIVACY_NOTICE_VERSION } from '../../lib/kvkk/notice';
+
+type FocusTarget = 'firstInvalid' | 'status';
 
 type Status =
   | { kind: 'idle' }
@@ -63,6 +66,7 @@ export default function ContactForm() {
   const submittingRef = useRef(false);
   const fieldRefs = useRef<Partial<Record<ContactField, HTMLInputElement | HTMLTextAreaElement | null>>>({});
   const statusRef = useRef<HTMLDivElement>(null);
+  const pendingFocus = useRef<FocusTarget | null>(null);
 
   const isSubmitting = status.kind === 'submitting';
   const ids = (field: ContactField) => ({
@@ -71,9 +75,21 @@ export default function ContactForm() {
     hint: `${idPrefix}-${field}-hint`,
   });
 
-  function focusFirstInvalid(fieldErrors: FieldErrors) {
-    const first = CONTACT_FIELDS.find((field) => fieldErrors[field] !== undefined);
+  // WHY: focusing after the commit lets screen readers hear the error text that aria-describedby points to.
+  useEffect(() => {
+    const target = pendingFocus.current;
+    if (target === null) return;
+    pendingFocus.current = null;
+    if (target === 'status') {
+      statusRef.current?.focus();
+      return;
+    }
+    const first = CONTACT_FIELDS.find((field) => errors[field] !== undefined);
     if (first) fieldRefs.current[first]?.focus();
+  }, [errors, status]);
+
+  function requestFocus(target: FocusTarget) {
+    pendingFocus.current = target;
   }
 
   function handleChange(field: Exclude<ContactField, 'privacyNoticeRead'>) {
@@ -98,7 +114,7 @@ export default function ContactForm() {
     if (Object.keys(clientErrors).length > 0) {
       setErrors(clientErrors);
       setStatus({ kind: 'invalid' });
-      focusFirstInvalid(clientErrors);
+      requestFocus('firstInvalid');
       return;
     }
 
@@ -124,23 +140,24 @@ export default function ContactForm() {
         if (Object.keys(serverErrors).length > 0) {
           setErrors(serverErrors);
           setStatus({ kind: 'invalid' });
-          focusFirstInvalid(serverErrors);
+          requestFocus('firstInvalid');
         } else {
           setStatus({ kind: 'failed' });
-          statusRef.current?.focus();
+          requestFocus('status');
         }
         return;
       }
 
       if (result.kind === 'accepted') setValues(EMPTY_VALUES);
       setStatus(statusFromResult(result));
-      statusRef.current?.focus();
+      requestFocus('status');
     } finally {
       submittingRef.current = false;
     }
   }
 
   const errorCount = Object.values(errors).filter(Boolean).length;
+  const visibleStatus: Status = status.kind === 'invalid' && errorCount === 0 ? { kind: 'idle' } : status;
 
   function describedBy(field: ContactField, hasHint = false): string | undefined {
     const parts = [hasHint ? ids(field).hint : null, errors[field] ? ids(field).error : null].filter(Boolean);
@@ -148,7 +165,7 @@ export default function ContactForm() {
   }
 
   function renderStatus() {
-    switch (status.kind) {
+    switch (visibleStatus.kind) {
       case 'idle':
         return null;
       case 'submitting':
@@ -183,8 +200,8 @@ export default function ContactForm() {
         return (
           <p>
             Kısa sürede çok sayıda gönderim yapıldı.{' '}
-            {status.retryAfterSeconds !== null
-              ? `Lütfen yaklaşık ${formatWait(status.retryAfterSeconds)} sonra tekrar deneyiniz.`
+            {visibleStatus.retryAfterSeconds !== null
+              ? `Lütfen yaklaşık ${formatWait(visibleStatus.retryAfterSeconds)} sonra tekrar deneyiniz.`
               : 'Lütfen bir süre sonra tekrar deneyiniz.'}
           </p>
         );
@@ -199,9 +216,9 @@ export default function ContactForm() {
   }
 
   const statusTone =
-    status.kind === 'success'
+    visibleStatus.kind === 'success'
       ? 'status--success'
-      : status.kind === 'submitting' || status.kind === 'rateLimited' || status.kind === 'outdatedNotice'
+      : visibleStatus.kind === 'submitting' || visibleStatus.kind === 'rateLimited' || visibleStatus.kind === 'outdatedNotice'
         ? 'status--info'
         : 'status--error';
 
@@ -209,7 +226,7 @@ export default function ContactForm() {
     <form className="form" noValidate onSubmit={handleSubmit} aria-busy={isSubmitting}>
       <div
         ref={statusRef}
-        className={status.kind === 'idle' ? 'status' : `status ${statusTone}`}
+        className={visibleStatus.kind === 'idle' ? 'status' : `status ${statusTone}`}
         role="status"
         aria-live="polite"
         tabIndex={-1}
@@ -288,7 +305,7 @@ export default function ContactForm() {
           name="phone"
           autoComplete="tel"
           inputMode="tel"
-          maxLength={20}
+          maxLength={PHONE_INPUT_MAX_LENGTH}
           aria-invalid={errors.phone ? true : undefined}
           aria-describedby={describedBy('phone')}
           value={values.phone}

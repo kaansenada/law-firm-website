@@ -8,6 +8,7 @@
     "build": "astro check && astro build",
     "preview": "astro preview",
     "check": "astro check",
+    "test": "vitest run",
     "gen:api": "openapi-typescript ../contracts/openapi.yaml -o src/lib/api/schema.d.ts"
   },
   "dependencies": {
@@ -22,6 +23,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "openapi-typescript": "^7.13.0",
-    "typescript": "~5.9.3"
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.2"
   }
 }

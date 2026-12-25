@@ -1,11 +1,11 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { PRIVACY_NOTICE_VERSION } from '../lib/kvkk/notice';
-import { SITE_NAME } from '../lib/site';
+import { SITE_NAME, pageTitle } from '../lib/site';
 ---
 
 <BaseLayout
-  title="KVKK Aydınlatma Metni | Av. Ayşe Örnek Hukuk Bürosu"
+  title={pageTitle('KVKK Aydınlatma Metni')}
   description="İletişim formu ile paylaşılan kişisel verilerin işlenmesine ilişkin 6698 sayılı KVKK kapsamındaki aydınlatma metni."
 >
   <article class="prose">

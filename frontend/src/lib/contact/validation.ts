@@ -13,10 +13,13 @@ export type FieldErrors = Partial<Record<ContactField, string>>;
 export const LIMITS = {
   fullName: { min: 2, max: 100 },
   email: { max: 254 },
+  phone: { min: 7, max: 20 },
   message: { min: 10, max: 2000 },
 } as const;
 
-const PHONE_PATTERN = /^\+?[0-9 ()-]{7,20}$/;
+const PHONE_PATTERN = new RegExp(`^\\+?[0-9 ()-]{${LIMITS.phone.min},${LIMITS.phone.max}}$`);
+// WHY: the contract pattern does not count the optional leading "+", so the input allows one character more.
+export const PHONE_INPUT_MAX_LENGTH = LIMITS.phone.max + 1;
 // WHY: deliberately loose; the BFF is the authority on email format and its 400 is mapped back onto the field.
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -54,7 +57,7 @@ export function validateContactForm(values: ContactFormValues): FieldErrors {
 
   const phone = normalizedPhone(values.phone);
   if (phone !== null && !PHONE_PATTERN.test(phone)) {
-    errors.phone = 'Telefon numarası 7 ile 20 karakter arasında olmalı; yalnızca rakam, boşluk, +, ( ) ve - içerebilir.';
+    errors.phone = `Telefon numarası ${LIMITS.phone.min} ile ${LIMITS.phone.max} karakter arasında olmalı; yalnızca rakam, boşluk, +, ( ) ve - içerebilir.`;
   }
 
   const message = values.message.trim();

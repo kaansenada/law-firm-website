@@ -1,9 +1,9 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { NAV_ITEMS } from '../lib/site';
+import { NAV_ITEMS, pageTitle } from '../lib/site';
 ---
 
-<BaseLayout title="Sayfa bulunamadı | Av. Ayşe Örnek Hukuk Bürosu" description="Aradığınız sayfa bulunamadı." noindex>
+<BaseLayout title={pageTitle('Sayfa bulunamadı')} description="Aradığınız sayfa bulunamadı." noindex>
   <div class="prose">
     <h1>Sayfa bulunamadı</h1>
     <p>Aradığınız sayfa taşınmış veya kaldırılmış olabilir. Aşağıdaki sayfalardan devam edebilirsiniz:</p>

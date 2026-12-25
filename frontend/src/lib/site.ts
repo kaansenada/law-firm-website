@@ -1,6 +1,10 @@
 // WHY: fictional placeholder until the firm confirms its name; real office data comes from GET /office at build time.
 export const SITE_NAME = 'Av. Ayşe Örnek Hukuk Bürosu';
 
+export function pageTitle(page: string): string {
+  return `${page} | ${SITE_NAME}`;
+}
+
 export const NAV_ITEMS = [
   { href: '/', label: 'Ana Sayfa' },
   { href: '/hakkimda', label: 'Hakkımda' },
