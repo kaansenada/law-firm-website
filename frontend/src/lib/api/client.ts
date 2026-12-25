@@ -76,15 +76,15 @@ export class ApiError extends Error {
   }
 }
 
-async function getJson<T>(operation: string, path: string, baseUrl: string): Promise<T> {
-  const response = await fetch(`${baseUrl}${path}`, { headers: { Accept: 'application/json' } });
+async function getJson<T>(operation: string, path: string, baseUrl: string, signal?: AbortSignal): Promise<T> {
+  const response = await fetch(`${baseUrl}${path}`, { headers: { Accept: 'application/json' }, signal });
   if (!response.ok) throw new ApiError(operation, response.status);
   return (await response.json()) as T;
 }
 
 // WHY: build-time callers (office data) run in Node, where a relative URL has no origin, so they pass an absolute base.
-export function getOffice(baseUrl: string = apiBaseUrl()): Promise<Office> {
-  return getJson<Office>('getOffice', '/office', baseUrl);
+export function getOffice(baseUrl: string = apiBaseUrl(), signal?: AbortSignal): Promise<Office> {
+  return getJson<Office>('getOffice', '/office', baseUrl, signal);
 }
 
 export function getReviews(baseUrl: string = apiBaseUrl()): Promise<ReviewsResponse> {

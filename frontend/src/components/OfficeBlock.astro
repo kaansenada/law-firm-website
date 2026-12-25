@@ -1,0 +1,63 @@
+---
+import { loadOffice, telHref } from '../lib/office';
+
+interface Props {
+  headingLevel?: 2 | 3;
+}
+
+const { headingLevel = 2 } = Astro.props;
+const office = await loadOffice();
+
+const Heading = `h${headingLevel}` as 'h2' | 'h3';
+const SubHeading = `h${headingLevel + 1}` as 'h3' | 'h4';
+const headingId = 'buro-bilgileri';
+// WHY: the Maps Embed key is referrer-restricted, so Google needs our origin, but nothing more of the page URL.
+const mapReferrerPolicy = 'strict-origin-when-cross-origin';
+---
+
+{
+  office && (
+    <section class="office" aria-labelledby={headingId}>
+      <Heading id={headingId} class="office__heading">
+        Büro bilgileri
+      </Heading>
+
+      <address class="office__contact">
+        <p class="office__name">{office.name}</p>
+        <p class="office__address">{office.address}</p>
+        {office.phone && (
+          <p class="office__phone">
+            Telefon: <a href={telHref(office.phone)}>{office.phone}</a>
+          </p>
+        )}
+      </address>
+
+      {office.openingHours.length > 0 && (
+        <>
+          <SubHeading class="office__subheading">Çalışma saatleri</SubHeading>
+          <ul class="office__hours">
+            {office.openingHours.map((line) => (
+              <li>{line}</li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      <SubHeading class="office__subheading">Konum</SubHeading>
+      <div class="office__map">
+        <iframe
+          src={office.embedUrl}
+          title="Büronun konumunu gösteren Google Haritalar haritası"
+          loading="lazy"
+          referrerpolicy={mapReferrerPolicy}
+          allowfullscreen
+        />
+      </div>
+      <p class="office__directions">
+        <a href={office.directionsUrl} target="_blank" rel="noopener noreferrer">
+          Google Haritalar'da yol tarifi alın (yeni sekmede açılır)
+        </a>
+      </p>
+    </section>
+  )
+}

@@ -1,0 +1,20 @@
+---
+import { loadOffice } from '../lib/office';
+
+const office = await loadOffice();
+
+const structuredData = office && {
+  '@context': 'https://schema.org',
+  '@type': 'LegalService',
+  name: office.name,
+  address: office.address,
+  ...(office.phone ? { telephone: office.phone } : {}),
+  url: new URL('/', Astro.site).href,
+  hasMap: office.directionsUrl,
+};
+
+// WHY: a "</script>" inside a value would end the script element early, so "<" is escaped as a JSON unicode escape.
+const json = structuredData && JSON.stringify(structuredData).replace(/</g, '\\u003c');
+---
+
+{json && <script type="application/ld+json" set:html={json} />}
