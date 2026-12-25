@@ -81,7 +81,7 @@ class OfficeContractTest {
         return mvc.perform(get(OfficeController.PATH).accept(MediaType.APPLICATION_JSON)).andReturn().getResponse();
     }
 
-    private static void assertMatchesContract(MockHttpServletResponse response) throws Exception {
+    static void assertMatchesContract(MockHttpServletResponse response) throws Exception {
         SimpleResponse.Builder builder = SimpleResponse.Builder.status(response.getStatus())
                 .withContentType(response.getContentType())
                 .withBody(response.getContentAsString(StandardCharsets.UTF_8));

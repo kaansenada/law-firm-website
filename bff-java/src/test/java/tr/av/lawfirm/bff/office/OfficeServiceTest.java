@@ -6,6 +6,8 @@ import java.net.URI;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import tr.av.lawfirm.bff.common.properties.MapsEmbedProperties;
@@ -65,22 +67,37 @@ class OfficeServiceTest {
         assertThat(office.phone()).isNull();
     }
 
-    @Test
-    void blankEmbedKeyGivesAValidUrlWithoutKeyAndAWarning(CapturedOutput output) {
-        Office office = new OfficeService(properties(null, PLACE_ID, null), new MapsEmbedProperties(" ")).office();
+    static final String KEYLESS_ADDRESS_URL = "https://www.google.com/maps?q="
+            + "%C3%96rnek%20Mah.%20%C3%96rnek%20Cad.%20No%3A1%20%26%202%2C%2034000%20Be%C5%9Fikta%C5%9F%2F%C4%B0stanbul"
+            + "&output=embed&hl=tr";
 
-        assertThat(office.embedUrl())
-                .isEqualTo("https://www.google.com/maps/embed/v1/place?q=place_id%3A" + PLACE_ID + "&language=tr")
-                .doesNotContain("key=");
+    @Test
+    void withoutEmbedKeyTheMapIsTheKeylessAddressEmbed(CapturedOutput output) {
+        Office office = new OfficeService(properties(null, null, null), new MapsEmbedProperties(null)).office();
+
+        assertThat(office.embedUrl()).isEqualTo(KEYLESS_ADDRESS_URL);
         assertValidUri(office.embedUrl());
-        assertThat(output.getAll()).contains("office.embed_key_missing");
+        assertThat(URI.create(office.embedUrl()).getPath()).isEqualTo("/maps");
+        assertThat(output.getAll())
+                .contains("office.embed_key_missing using the keyless fallback map")
+                .doesNotContain("Örnek");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " ", "\t\n "})
+    void blankOrWhitespaceEmbedKeyBehavesAsMissing(String blankKey) {
+        Office office = new OfficeService(properties(null, null, null), new MapsEmbedProperties(blankKey)).office();
+
+        assertThat(office.embedUrl()).isEqualTo(KEYLESS_ADDRESS_URL).doesNotContain("key=");
     }
 
     @Test
-    void nullEmbedKeyIsTreatedAsBlank() {
-        Office office = new OfficeService(properties(null, PLACE_ID, null), new MapsEmbedProperties(null)).office();
+    void withoutEmbedKeyAPlaceIdAndMapQueryAreIgnoredForTheAddress() {
+        Office office = new OfficeService(properties(null, PLACE_ID, "Örnek Hukuk Bürosu Beşiktaş"),
+                new MapsEmbedProperties(null)).office();
 
-        assertThat(office.embedUrl()).doesNotContain("key=");
+        assertThat(office.embedUrl()).isEqualTo(KEYLESS_ADDRESS_URL).doesNotContain("place_id");
+        assertThat(office.directionsUrl()).contains("&destination_place_id=" + PLACE_ID);
     }
 
     @Test

@@ -14,6 +14,8 @@ public class OfficeService {
     private static final Logger log = LoggerFactory.getLogger(OfficeService.class);
 
     static final String EMBED_BASE = "https://www.google.com/maps/embed/v1/place";
+    // WHY: keyless output=embed is unofficial Google behaviour, kept only for local use without an embed key.
+    static final String KEYLESS_EMBED_BASE = "https://www.google.com/maps";
     static final String DIRECTIONS_BASE = "https://www.google.com/maps/dir/";
     static final String LANGUAGE = "tr";
 
@@ -22,8 +24,8 @@ public class OfficeService {
     public OfficeService(OfficeProperties properties, MapsEmbedProperties embed) {
         String embedKey = embed.apiKey() == null || embed.apiKey().isBlank() ? null : embed.apiKey().strip();
         if (embedKey == null) {
-            log.warn("office.embed_key_missing embedUrl has no key; the map will show an error until "
-                    + "GOOGLE_MAPS_EMBED_API_KEY is set");
+            log.warn("office.embed_key_missing using the keyless fallback map; "
+                    + "set GOOGLE_MAPS_EMBED_API_KEY for production");
         }
         this.office = new Office(
                 properties.name(),
@@ -39,16 +41,20 @@ public class OfficeService {
     }
 
     static String embedUrl(OfficeProperties properties, String embedKey) {
+        if (embedKey == null) {
+            return keylessEmbedUrl(properties);
+        }
         String q = properties.placeId() != null
                 ? "place_id:" + properties.placeId()
                 : properties.mapQuery() != null ? properties.mapQuery() : properties.address();
-        StringBuilder url = new StringBuilder(EMBED_BASE).append('?');
-        if (embedKey != null) {
-            url.append("key=").append(encode(embedKey)).append('&');
-        }
-        return url.append("q=").append(encode(q))
-                .append("&language=").append(LANGUAGE)
-                .toString();
+        return EMBED_BASE + "?key=" + encode(embedKey)
+                + "&q=" + encode(q)
+                + "&language=" + LANGUAGE;
+    }
+
+    // WHY: the keyless format cannot resolve place_id, so it always searches by address.
+    static String keylessEmbedUrl(OfficeProperties properties) {
+        return KEYLESS_EMBED_BASE + "?q=" + encode(properties.address()) + "&output=embed&hl=" + LANGUAGE;
     }
 
     static String directionsUrl(OfficeProperties properties) {
