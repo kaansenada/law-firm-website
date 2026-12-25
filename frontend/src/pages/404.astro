@@ -1,9 +1,12 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { loadSiteName } from '../lib/office';
 import { NAV_ITEMS, pageTitle } from '../lib/site';
+
+const siteName = await loadSiteName();
 ---
 
-<BaseLayout title={pageTitle('Sayfa bulunamadı')} description="Aradığınız sayfa bulunamadı." noindex>
+<BaseLayout title={pageTitle('Sayfa bulunamadı', siteName)} description="Aradığınız sayfa bulunamadı." noindex>
   <div class="prose">
     <h1>Sayfa bulunamadı</h1>
     <p>Aradığınız sayfa taşınmış veya kaldırılmış olabilir. Aşağıdaki sayfalardan devam edebilirsiniz:</p>

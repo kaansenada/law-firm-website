@@ -45,14 +45,23 @@ const mapReferrerPolicy = 'strict-origin-when-cross-origin';
       )}
 
       <SubHeading class="office__subheading">Konum</SubHeading>
-      <div class="office__map">
-        <iframe
-          src={office.embedUrl}
-          title="Büronun konumunu gösteren Google Haritalar haritası"
-          loading="lazy"
-          referrerpolicy={mapReferrerPolicy}
-          allowfullscreen
-        />
+      <div class="office__map" data-map>
+        <div class="office__map-consent">
+          <p>Haritayı yüklediğinizde IP adresiniz gibi bilgiler Google'a iletilir.</p>
+          <button type="button" class="button" data-load-map>
+            Haritayı yükle
+          </button>
+        </div>
+        {/* WHY: template content is inert, so nothing is requested from Google until the visitor asks for the map. */}
+        <template>
+          <iframe
+            src={office.embedUrl}
+            title="Büronun konumunu gösteren Google Haritalar haritası"
+            loading="lazy"
+            referrerpolicy={mapReferrerPolicy}
+            allowfullscreen
+          />
+        </template>
       </div>
       <p class="office__directions">
         <a href={office.directionsUrl} target="_blank" rel="noopener noreferrer">
@@ -62,6 +71,19 @@ const mapReferrerPolicy = 'strict-origin-when-cross-origin';
     </section>
   )
 }
+
+<script>
+  function showMap(map: HTMLElement): void {
+    const template = map.querySelector('template');
+    if (!template) return;
+    map.replaceChildren(template.content.cloneNode(true));
+    map.querySelector('iframe')?.focus();
+  }
+
+  for (const map of document.querySelectorAll<HTMLElement>('[data-map]')) {
+    map.querySelector('[data-load-map]')?.addEventListener('click', () => showMap(map));
+  }
+</script>
 
 <style>
   .office__contact {
@@ -95,6 +117,22 @@ const mapReferrerPolicy = 'strict-origin-when-cross-origin';
     border-radius: var(--radius);
     overflow: hidden;
     background: var(--color-surface);
+  }
+
+  .office__map-consent {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    padding: var(--space-6);
+    text-align: center;
+  }
+
+  @media (scripting: none) {
+    .office__map {
+      display: none;
+    }
   }
 
   .office__map iframe {

@@ -1,11 +1,14 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { PRIVACY_NOTICE_VERSION } from '../lib/kvkk/notice';
-import { SITE_NAME, pageTitle } from '../lib/site';
+import { loadSiteName } from '../lib/office';
+import { pageTitle } from '../lib/site';
+
+const siteName = await loadSiteName();
 ---
 
 <BaseLayout
-  title={pageTitle('KVKK Aydınlatma Metni')}
+  title={pageTitle('KVKK Aydınlatma Metni', siteName)}
   description="İletişim formu ile paylaşılan kişisel verilerin işlenmesine ilişkin 6698 sayılı KVKK kapsamındaki aydınlatma metni."
 >
   <article class="prose">
@@ -29,7 +32,7 @@ import { SITE_NAME, pageTitle } from '../lib/site';
 
     <h2>1. Veri sorumlusu</h2>
     <p>
-      Veri sorumlusu {SITE_NAME} (Av. Ayşe Örnek) olup iletişim bilgileri şunlardır: [adres], [e-posta adresi], [baro
+      Veri sorumlusu {siteName} olup iletişim bilgileri şunlardır: [adres], [e-posta adresi], [baro
       ve sicil numarası].
     </p>
 
@@ -66,10 +69,14 @@ import { SITE_NAME, pageTitle } from '../lib/site';
       e-posta hizmet sağlayıcıları ile bulundukları ülke] aktarılabilir. [Yurt dışına aktarım varsa: KVKK'nın 9.
       maddesi kapsamındaki dayanak.] [Diğer alıcılar, varsa.]
     </p>
+    <p>
+      İletişim sayfasındaki harita yalnızca siz yüklemek istediğinizde açılır. Haritayı yüklediğinizde IP adresiniz gibi
+      bilgiler Google'a iletilir. Google bu bilgileri Türkiye dışında işleyebilir.
+    </p>
 
     <h2>6. Saklama süresi</h2>
     <p>
-      İletişim formu ile gönderilen talepler [saklama süresi] boyunca saklanır ve bu sürenin sonunda silinir. Talebinize
+      İletişim formu ile gönderilen talepler 365 gün boyunca saklanır ve bu sürenin sonunda silinir. Talebinize
       ilişkin e-posta yazışmaları için [e-posta kayıtlarının saklama süresi] uygulanır.
     </p>
 

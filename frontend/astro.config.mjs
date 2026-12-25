@@ -1,9 +1,22 @@
 import { defineConfig } from 'astro/config';
 import react from '@astrojs/react';
 import sitemap from '@astrojs/sitemap';
+import { loadEnv } from 'vite';
 
 // WHY: the production domain is not decided yet; SITE_URL overrides this placeholder at build time.
 const site = process.env.SITE_URL ?? 'https://www.example.com';
+
+const { PUBLIC_BFF_BASE_URL: bffBaseUrl = '' } = loadEnv(process.env.NODE_ENV ?? 'production', process.cwd(), 'PUBLIC_');
+const bffOrigin = /^https?:/.test(bffBaseUrl.trim()) ? ` ${new URL(bffBaseUrl.trim()).origin}` : '';
+
+const securityHeaders = {
+  'X-Content-Type-Options': 'nosniff',
+  // WHY: the Maps embed key is referrer-restricted, so Google must still receive our origin.
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'X-Frame-Options': 'SAMEORIGIN',
+  // WHY: frame-ancestors is ignored in a meta tag, so it cannot join the build-time CSP below.
+  'Content-Security-Policy': "frame-ancestors 'self'",
+};
 
 export default defineConfig({
   site,
@@ -12,6 +25,22 @@ export default defineConfig({
   build: {
     format: 'file',
   },
+  server: { headers: securityHeaders },
+  // WHY: Astro applies this policy to built pages only, because the Vite dev server injects inline scripts.
+  security: {
+    csp: {
+      directives: [
+        "default-src 'self'",
+        `connect-src 'self'${bffOrigin}`,
+        'frame-src https://www.google.com',
+        "object-src 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+      ],
+    },
+  },
+  // WHY: no page shows code, and Shiki's inline styles would break the CSP.
+  markdown: { syntaxHighlight: false },
   integrations: [react(), sitemap()],
   vite: {
     server: {

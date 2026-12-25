@@ -17,6 +17,11 @@
   margin-bottom: 0;
 }
 
+.phone-link {
+  padding-block: var(--space-3);
+  white-space: nowrap;
+}
+
 .button {
   display: inline-flex;
   align-items: center;

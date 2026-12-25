@@ -1,17 +1,182 @@
 ---
+import { getCollection } from 'astro:content';
+import ArticleList from '../components/ArticleList.astro';
+import ContactPrompt from '../components/ContactPrompt.astro';
+import LegalServiceJsonLd from '../components/LegalServiceJsonLd.astro';
+import PracticeAreaList from '../components/PracticeAreaList.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { SITE_NAME } from '../lib/site';
+import { newestFirst } from '../lib/content/articles';
+import { inDisplayOrder } from '../lib/content/practiceAreas';
+import { loadSiteName } from '../lib/office';
+
+const siteName = await loadSiteName();
+const LATEST_ARTICLE_COUNT = 3;
+
+const areas = inDisplayOrder(await getCollection('practiceAreas'));
+const latestArticles = newestFirst(await getCollection('articles')).slice(0, LATEST_ARTICLE_COUNT);
 ---
 
 <BaseLayout
-  title={`${SITE_NAME} | İzmir`}
+  title={`${siteName} | İzmir`}
   description="Sigorta hukuku, kira hukuku, yabancılar hukuku ve ceza hukuku alanlarında hukuki bilgi ve iletişim bilgileri."
 >
-  <div class="prose">
-    <h1>{SITE_NAME}</h1>
-    <p class="lead">
-      Bu sayfa hazırlık aşamasındadır. Çalışma alanları, makaleler ve büro bilgileri yakında eklenecektir.
-    </p>
-    <p>Sorularınız için <a href="/iletisim">iletişim sayfasındaki</a> formu kullanabilirsiniz.</p>
+  <LegalServiceJsonLd slot="head" />
+
+  <div class="hero">
+    <h1 class="hero__title">{siteName}</h1>
+    <div class="hero__intro">
+      <p class="lead">İzmir'de sigorta, kira, yabancılar ve ceza hukuku alanlarında çalışan bir hukuk bürosu.</p>
+      <p class="hero__contact"><a href="/iletisim">İletişim</a></p>
+    </div>
   </div>
+
+  <section class="home-section" aria-labelledby="calisma-alanlari">
+    <div class="home-section__head">
+      <h2 id="calisma-alanlari">Çalışma alanları</h2>
+      <p>Her alan için kapsam, süreç ve hazırlanması yararlı belgeler.</p>
+      <p><a class="more-link" href="/calisma-alanlari">Tüm çalışma alanları</a></p>
+    </div>
+    <PracticeAreaList areas={areas} headingLevel={3} />
+  </section>
+
+  <section class="about-band" aria-labelledby="hakkimda">
+    <h2 id="hakkimda" class="about-band__title">Çalışma ilkeleri</h2>
+    <div class="about-band__text">
+      <p>
+        Çalışma, belgelerin incelenmesi ve seçeneklerin sade bir dille açıklanmasıyla başlar. Olası sonuçlar ve riskler
+        baştan konuşulur; uyuşmazlığın niteliği elveriyorsa dava açmadan önce uzlaşma yolları değerlendirilir.
+      </p>
+      <p><a class="more-link" href="/hakkimda">Hakkımda</a></p>
+    </div>
+  </section>
+
+  <section class="home-section" aria-labelledby="son-makaleler">
+    <div class="home-section__head">
+      <h2 id="son-makaleler">Son makaleler</h2>
+      <p>Sık sorulan konular hakkında genel bilgi veren kısa yazılar.</p>
+      <p><a class="more-link" href="/makaleler">Tüm makaleler</a></p>
+    </div>
+    <ArticleList articles={latestArticles} headingLevel={3} />
+  </section>
+
+  <ContactPrompt />
 </BaseLayout>
+
+<style>
+  .hero {
+    padding-block: var(--space-4) var(--space-12);
+  }
+
+  .hero__title {
+    max-width: 14ch;
+    margin-bottom: var(--space-6);
+    font-size: var(--text-3xl);
+    line-height: 1.1;
+  }
+
+  .hero__intro {
+    padding-left: var(--space-4);
+    border-left: 2px solid var(--color-accent);
+  }
+
+  .hero__intro .lead {
+    margin-bottom: var(--space-2);
+    color: var(--color-text);
+  }
+
+  .hero__contact {
+    margin: 0;
+  }
+
+  .hero__contact a,
+  .more-link {
+    display: inline-block;
+    min-height: var(--tap-target);
+    line-height: var(--tap-target);
+    font-weight: 600;
+  }
+
+  .home-section__head h2 {
+    margin-top: 0;
+    font-size: var(--text-2xl);
+  }
+
+  .home-section__head p {
+    margin-bottom: var(--space-2);
+    color: var(--color-muted);
+  }
+
+  .about-band {
+    --color-focus: var(--color-on-primary);
+    margin-block: var(--space-12);
+    padding-block: var(--space-12);
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    /* WHY: bleeds the band to the screen edges without 100vw, which would add a horizontal scroll bar. */
+    box-shadow: 0 0 0 100vmax var(--color-primary);
+    clip-path: inset(0 -100vmax);
+  }
+
+  .about-band__title {
+    margin: 0 0 var(--space-4);
+    font-size: var(--text-2xl);
+    color: inherit;
+  }
+
+  .about-band__text p {
+    max-width: var(--reading-width);
+    font-size: var(--text-lg);
+  }
+
+  .about-band__text p:last-child {
+    margin-bottom: 0;
+  }
+
+  .about-band a,
+  .about-band a:hover {
+    color: inherit;
+    text-decoration-color: var(--color-accent);
+  }
+
+  @media (min-width: 48rem) {
+    .hero {
+      padding-block: var(--space-12) var(--space-16);
+    }
+
+    .hero__title {
+      font-size: var(--text-4xl);
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .hero,
+    .home-section,
+    .about-band {
+      display: grid;
+      gap: var(--space-12);
+    }
+
+    .hero {
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+      align-items: end;
+    }
+
+    .hero__title {
+      margin-bottom: 0;
+    }
+
+    .hero__intro {
+      padding-left: var(--space-6);
+    }
+
+    .home-section,
+    .about-band {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    }
+
+    .about-band {
+      margin-block: var(--space-16);
+      padding-block: var(--space-16);
+    }
+  }
+</style>

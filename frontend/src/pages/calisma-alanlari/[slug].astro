@@ -1,0 +1,87 @@
+---
+import { getCollection, render, type CollectionEntry } from 'astro:content';
+import ArticleList from '../../components/ArticleList.astro';
+import Breadcrumb from '../../components/Breadcrumb.astro';
+import ContactPrompt from '../../components/ContactPrompt.astro';
+import ReadingLayout from '../../components/ReadingLayout.astro';
+import SampleContentNotice from '../../components/SampleContentNotice.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { relatedTo } from '../../lib/content/articles';
+import { inDisplayOrder } from '../../lib/content/practiceAreas';
+import { loadSiteName } from '../../lib/office';
+import { pageTitle } from '../../lib/site';
+
+interface Props {
+  area: CollectionEntry<'practiceAreas'>;
+}
+
+export async function getStaticPaths() {
+  const areas = await getCollection('practiceAreas');
+  return areas.map((area) => ({ params: { slug: area.id }, props: { area } }));
+}
+
+const { area } = Astro.props;
+const siteName = await loadSiteName();
+const { Content } = await render(area);
+const areas = inDisplayOrder(await getCollection('practiceAreas'));
+const relatedArticles = relatedTo(await getCollection('articles'), area.id);
+---
+
+<BaseLayout title={pageTitle(area.data.title, siteName)} description={area.data.description}>
+  <Breadcrumb
+    parents={[
+      { href: '/', label: 'Ana Sayfa' },
+      { href: '/calisma-alanlari', label: 'Çalışma Alanları' },
+    ]}
+    current={area.data.title}
+  />
+  <ReadingLayout>
+    <h1>{area.data.title}</h1>
+    <p class="lead">{area.data.summary}</p>
+    <SampleContentNotice />
+    <Content />
+    {
+      relatedArticles.length > 0 && (
+        <section aria-labelledby="ilgili-makaleler">
+          <h2 id="ilgili-makaleler">İlgili makaleler</h2>
+          <ArticleList articles={relatedArticles} headingLevel={3} />
+        </section>
+      )
+    }
+    <ContactPrompt />
+
+    <nav slot="aside" aria-labelledby="tum-alanlar">
+      <h2 id="tum-alanlar">Çalışma alanları</h2>
+      <ul class="area-nav">
+        {
+          areas.map(({ id, data }) => (
+            <li>
+              <a href={`/calisma-alanlari/${id}`} aria-current={id === area.id ? 'page' : undefined}>
+                {data.title}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+  </ReadingLayout>
+</BaseLayout>
+
+<style>
+  .area-nav {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .area-nav a {
+    display: inline-block;
+    min-height: var(--tap-target);
+    line-height: var(--tap-target);
+  }
+
+  .area-nav a[aria-current] {
+    font-weight: 600;
+    text-decoration: none;
+  }
+</style>

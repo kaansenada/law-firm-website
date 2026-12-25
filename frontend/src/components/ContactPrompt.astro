@@ -1,0 +1,37 @@
+---
+import { loadOffice, telHref } from '../lib/office';
+
+const phone = (await loadOffice())?.phone;
+---
+
+<section class="contact-prompt" aria-labelledby="iletisim-cagrisi">
+  <h2 id="iletisim-cagrisi">İletişim</h2>
+  {
+    phone ? (
+      <p>
+        Büroya <a class="phone-link" href={telHref(phone)}>{phone}</a> numaralı telefondan veya{' '}
+        <a href="/iletisim">iletişim sayfasındaki form</a> ile ulaşabilirsiniz.
+      </p>
+    ) : (
+      <p>
+        Kendi durumunuzla ilgili sorularınızı <a href="/iletisim">iletişim sayfasındaki form</a> ile iletebilirsiniz.
+      </p>
+    )
+  }
+</section>
+
+<style>
+  .contact-prompt {
+    margin-top: var(--space-12);
+    padding-top: var(--space-6);
+    border-top: 1px solid var(--color-accent);
+  }
+
+  .contact-prompt h2 {
+    margin-top: 0;
+  }
+
+  .contact-prompt p {
+    margin-bottom: 0;
+  }
+</style>

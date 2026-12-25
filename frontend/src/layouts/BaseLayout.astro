@@ -30,8 +30,6 @@ const { title, description, ogType, noindex } = Astro.props;
     <main id="main" class="container" tabindex="-1">
       <slot />
     </main>
-    <SiteFooter>
-      <slot name="footer-office" slot="office" />
-    </SiteFooter>
+    <SiteFooter />
   </body>
 </html>

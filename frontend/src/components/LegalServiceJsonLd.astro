@@ -1,9 +1,10 @@
 ---
 import { loadOffice } from '../lib/office';
+import JsonLd from './JsonLd.astro';
 
 const office = await loadOffice();
 
-// WHY: no hasMap, because embedUrl is an iframe-only Maps Embed API URL with a key, not a map page schema.org expects.
+// WHY: no hasMap, because embedUrl is an iframe-only embed URL, not the map page schema.org expects.
 const structuredData = office && {
   '@context': 'https://schema.org',
   '@type': 'LegalService',
@@ -13,9 +14,6 @@ const structuredData = office && {
   ...(office.phone ? { telephone: office.phone } : {}),
   url: new URL('/', Astro.site).href,
 };
-
-// WHY: a "</script>" inside a value would end the script element early, so "<" is escaped as a JSON unicode escape.
-const json = structuredData && JSON.stringify(structuredData).replace(/</g, '\\u003c');
 ---
 
-{json && <script type="application/ld+json" set:html={json} />}
+{structuredData && <JsonLd data={structuredData} />}

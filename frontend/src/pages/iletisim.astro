@@ -4,11 +4,15 @@ import OfficeBlock from '../components/OfficeBlock.astro';
 import ContactForm from '../components/islands/ContactForm';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { PRIVACY_NOTICE_PATH } from '../lib/kvkk/notice';
+import { loadOffice, loadSiteName, telHref } from '../lib/office';
 import { pageTitle } from '../lib/site';
+
+const siteName = await loadSiteName();
+const office = await loadOffice();
 ---
 
 <BaseLayout
-  title={pageTitle('İletişim')}
+  title={pageTitle('İletişim', siteName)}
   description="Büroya iletişim formu ile ulaşabilirsiniz. Formdaki bilgiler yalnızca talebinize yanıt vermek için kullanılır."
 >
   <LegalServiceJsonLd slot="head" />
@@ -16,6 +20,13 @@ import { pageTitle } from '../lib/site';
   <div class="prose">
     <h1>İletişim</h1>
     <p class="lead">Sorunuzu aşağıdaki form ile iletebilirsiniz. Talebiniz incelendikten sonra size dönüş yapılır.</p>
+    {
+      office?.phone && (
+        <p>
+          Büroya telefonla da ulaşabilirsiniz: <a class="phone-link" href={telHref(office.phone)}>{office.phone}</a>
+        </p>
+      )
+    }
     <p>
       Formda paylaştığınız bilgiler yalnızca talebinize yanıt vermek amacıyla işlenir. Ayrıntılar için <a href={PRIVACY_NOTICE_PATH}>KVKK Aydınlatma Metni</a>'ni
       inceleyebilirsiniz.

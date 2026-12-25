@@ -1,0 +1,39 @@
+<div class="reading-layout">
+  <div class="reading-layout__main"><slot /></div>
+  <aside class="reading-layout__aside"><slot name="aside" /></aside>
+</div>
+
+<style>
+  .reading-layout {
+    display: grid;
+    gap: var(--space-12);
+  }
+
+  .reading-layout__main {
+    min-width: 0;
+    max-width: var(--reading-width);
+  }
+
+  .reading-layout__aside {
+    min-width: 0;
+    font-size: var(--text-sm);
+  }
+
+  .reading-layout__aside :global(h2) {
+    margin-top: 0;
+    font-size: var(--text-lg);
+  }
+
+  @media (min-width: 64rem) {
+    .reading-layout {
+      grid-template-columns: minmax(0, var(--reading-width)) minmax(0, 18rem);
+      justify-content: space-between;
+      align-items: start;
+    }
+
+    .reading-layout__aside {
+      padding-left: var(--space-6);
+      border-left: 1px solid var(--color-accent);
+    }
+  }
+</style>

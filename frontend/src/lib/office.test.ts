@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import type { Office } from './api/client';
+import { FALLBACK_SITE_NAME } from './site';
 
 const OFFICE: Office = {
   name: 'Örnek Hukuk Bürosu',
@@ -108,6 +109,20 @@ describe('loadOffice', () => {
     expect(await loadOffice()).toBeNull();
     expect(await loadOffice()).toEqual(OFFICE);
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('loadSiteName', () => {
+  it('uses the office name from the BFF', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => okResponse()));
+    const { loadSiteName } = await freshOfficeModule();
+    expect(await loadSiteName()).toBe(OFFICE.name);
+  });
+
+  it('falls back to the fictional name when the office is not available', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('fetch failed'))));
+    const { loadSiteName } = await freshOfficeModule();
+    expect(await loadSiteName()).toBe(FALLBACK_SITE_NAME);
   });
 });
 

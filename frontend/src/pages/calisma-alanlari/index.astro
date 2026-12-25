@@ -1,0 +1,33 @@
+---
+import { getCollection } from 'astro:content';
+import ContactPrompt from '../../components/ContactPrompt.astro';
+import PracticeAreaList from '../../components/PracticeAreaList.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { inDisplayOrder } from '../../lib/content/practiceAreas';
+import { loadSiteName } from '../../lib/office';
+import { pageTitle } from '../../lib/site';
+
+const siteName = await loadSiteName();
+const areas = inDisplayOrder(await getCollection('practiceAreas'));
+---
+
+<BaseLayout
+  title={pageTitle('Çalışma Alanları', siteName)}
+  description="Büronun çalışma alanları: sigorta hukuku, kira hukuku, yabancılar hukuku ve ceza hukuku. Her alanın kapsamı ve süreci hakkında genel bilgi."
+>
+  <div class="prose page-intro">
+    <h1>Çalışma Alanları</h1>
+    <p class="lead">
+      Her sayfada alanın kapsamını, sık karşılaşılan konuları, sürecin genel akışını ve hazırlanması yararlı belgeleri
+      bulabilirsiniz.
+    </p>
+  </div>
+  <PracticeAreaList areas={areas} />
+  <ContactPrompt />
+</BaseLayout>
+
+<style>
+  .page-intro {
+    margin-bottom: var(--space-8);
+  }
+</style>

@@ -1,0 +1,69 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { formatDate, isoDate } from '../lib/date';
+
+interface Props {
+  articles: CollectionEntry<'articles'>[];
+  headingLevel?: 2 | 3;
+}
+
+const { articles, headingLevel = 2 } = Astro.props;
+const Heading = `h${headingLevel}` as 'h2' | 'h3';
+---
+
+<ul class="article-list">
+  {
+    articles.map((article) => (
+      <li class="article-list__item">
+        <Heading class="article-list__title">
+          <a href={`/makaleler/${article.id}`}>{article.data.title}</a>
+        </Heading>
+        <p class="article-list__date">
+          <time datetime={isoDate(article.data.publishedAt)}>{formatDate(article.data.publishedAt)}</time>
+        </p>
+        <p class="article-list__description">{article.data.description}</p>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .article-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--color-accent);
+  }
+
+  .article-list__item {
+    padding-block: var(--space-4);
+  }
+
+  .article-list__item + .article-list__item {
+    border-top: 1px solid var(--color-border);
+  }
+
+  .article-list__title {
+    margin: 0;
+    font-size: var(--text-lg);
+  }
+
+  .article-list__title a {
+    display: inline-block;
+    padding-block: var(--space-2);
+    text-decoration-color: var(--color-accent);
+    text-decoration-thickness: 1px;
+  }
+
+  .article-list__date {
+    margin: 0 0 var(--space-1);
+    font-size: var(--text-sm);
+    color: var(--color-accent-text);
+  }
+
+  .article-list__description {
+    margin: 0;
+    max-width: var(--reading-width);
+    color: var(--color-muted);
+  }
+</style>

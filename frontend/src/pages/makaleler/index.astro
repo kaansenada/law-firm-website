@@ -1,0 +1,32 @@
+---
+import { getCollection } from 'astro:content';
+import ArticleList from '../../components/ArticleList.astro';
+import ContactPrompt from '../../components/ContactPrompt.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { newestFirst } from '../../lib/content/articles';
+import { loadSiteName } from '../../lib/office';
+import { pageTitle } from '../../lib/site';
+
+const siteName = await loadSiteName();
+const articles = newestFirst(await getCollection('articles'));
+---
+
+<BaseLayout
+  title={pageTitle('Makaleler', siteName)}
+  description="Kira artışı, trafik kazasında sigorta başvurusu ve ikamet izni türleri gibi konularda genel bilgi veren kısa makaleler."
+>
+  <div class="prose page-intro">
+    <h1>Makaleler</h1>
+    <p class="lead">
+      Sık sorulan hukuki konular hakkında kısa yazılar. Yazılar genel bilgi verir ve hukuki görüş yerine geçmez.
+    </p>
+  </div>
+  <ArticleList articles={articles} />
+  <ContactPrompt />
+</BaseLayout>
+
+<style>
+  .page-intro {
+    margin-bottom: var(--space-8);
+  }
+</style>

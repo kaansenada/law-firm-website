@@ -1,4 +1,5 @@
 import { ApiError, getOffice, type Office } from './api/client';
+import { FALLBACK_SITE_NAME } from './site';
 
 const DEFAULT_BUILD_BASE_URL = 'http://localhost:8080/api/v1';
 const BUILD_FETCH_TIMEOUT_MS = 5000;
@@ -36,6 +37,11 @@ export function loadOffice(): Promise<Office | null> {
     if (office === null && import.meta.env.DEV && officePromise === attempt) officePromise = undefined;
   });
   return attempt;
+}
+
+export async function loadSiteName(): Promise<string> {
+  const office = await loadOffice();
+  return office?.name.trim() || FALLBACK_SITE_NAME;
 }
 
 export function telHref(phone: string): string {

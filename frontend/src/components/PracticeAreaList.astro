@@ -1,0 +1,69 @@
+---
+import type { CollectionEntry } from 'astro:content';
+
+interface Props {
+  areas: CollectionEntry<'practiceAreas'>[];
+  headingLevel?: 2 | 3;
+}
+
+const { areas, headingLevel = 2 } = Astro.props;
+const Heading = `h${headingLevel}` as 'h2' | 'h3';
+---
+
+<ul class="area-list">
+  {
+    areas.map((area) => (
+      <li class="area-list__item">
+        <Heading class="area-list__title">
+          <a href={`/calisma-alanlari/${area.id}`}>{area.data.title}</a>
+        </Heading>
+        <p class="area-list__summary">{area.data.summary}</p>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .area-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--color-accent);
+  }
+
+  .area-list__item {
+    padding-block: var(--space-4);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .area-list__title {
+    margin: 0;
+    font-size: var(--text-xl);
+  }
+
+  .area-list__title a {
+    display: inline-block;
+    padding-block: var(--space-2);
+    text-decoration-color: var(--color-accent);
+    text-decoration-thickness: 1px;
+  }
+
+  .area-list__summary {
+    margin: 0;
+    color: var(--color-muted);
+  }
+
+  @media (min-width: 48rem) {
+    .area-list__item {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+      gap: var(--space-6);
+      align-items: baseline;
+      padding-block: var(--space-6);
+    }
+
+    .area-list__title a {
+      padding-block: 0;
+    }
+  }
+</style>

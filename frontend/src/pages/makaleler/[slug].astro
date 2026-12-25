@@ -1,0 +1,87 @@
+---
+import { getCollection, getEntry, render, type CollectionEntry } from 'astro:content';
+import Breadcrumb from '../../components/Breadcrumb.astro';
+import ContactPrompt from '../../components/ContactPrompt.astro';
+import JsonLd from '../../components/JsonLd.astro';
+import ReadingLayout from '../../components/ReadingLayout.astro';
+import SampleContentNotice from '../../components/SampleContentNotice.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { formatDate, isoDate } from '../../lib/date';
+import { cleanPath } from '../../lib/site';
+
+interface Props {
+  article: CollectionEntry<'articles'>;
+}
+
+export async function getStaticPaths() {
+  const articles = await getCollection('articles');
+  return articles.map((article) => ({ params: { slug: article.id }, props: { article } }));
+}
+
+const { article } = Astro.props;
+const { title, description, publishedAt, updatedAt } = article.data;
+const { Content } = await render(article);
+
+const area = await getEntry(article.data.practiceArea);
+if (!area) throw new Error(`Article "${article.id}" names an unknown practice area "${article.data.practiceArea.id}".`);
+
+// WHY: no author, because these are unreviewed samples that neither the lawyer nor the office wrote.
+const structuredData = {
+  '@context': 'https://schema.org',
+  '@type': 'Article',
+  headline: title,
+  description,
+  inLanguage: 'tr',
+  datePublished: isoDate(publishedAt),
+  dateModified: isoDate(updatedAt ?? publishedAt),
+  mainEntityOfPage: new URL(cleanPath(Astro.url.pathname), Astro.site).href,
+};
+---
+
+<BaseLayout title={title} description={description} ogType="article">
+  <JsonLd slot="head" data={structuredData} />
+
+  <Breadcrumb
+    parents={[
+      { href: '/', label: 'Ana Sayfa' },
+      { href: '/makaleler', label: 'Makaleler' },
+    ]}
+    current={title}
+  />
+  <ReadingLayout>
+    <article>
+      <h1>{title}</h1>
+      <p class="byline">
+        <time datetime={isoDate(publishedAt)}>{formatDate(publishedAt)}</time>
+        {
+          updatedAt && (
+            <>
+              (güncelleme: <time datetime={isoDate(updatedAt)}>{formatDate(updatedAt)}</time>)
+            </>
+          )
+        }
+      </p>
+      <SampleContentNotice />
+      <Content />
+    </article>
+    <ContactPrompt />
+
+    <section slot="aside" aria-labelledby="ilgili-alan">
+      <h2 id="ilgili-alan">İlgili çalışma alanı</h2>
+      <p><a href={`/calisma-alanlari/${area.id}`}>{area.data.title}</a></p>
+      <p class="area-summary">{area.data.summary}</p>
+      <p><a href="/makaleler">Tüm makaleler</a></p>
+    </section>
+  </ReadingLayout>
+</BaseLayout>
+
+<style>
+  .byline,
+  .area-summary {
+    color: var(--color-muted);
+  }
+
+  .byline {
+    font-size: var(--text-sm);
+  }
+</style>

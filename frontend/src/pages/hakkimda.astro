@@ -1,0 +1,100 @@
+---
+import ContactPrompt from '../components/ContactPrompt.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { loadSiteName } from '../lib/office';
+import { pageTitle } from '../lib/site';
+
+const siteName = await loadSiteName();
+
+const PRINCIPLES = [
+  {
+    title: 'Açık iletişim',
+    text: 'Süreç, hukuki terimlere boğulmadan anlatılır. Dosyadaki gelişmeler ve bir sonraki adım size bildirilir.',
+  },
+  {
+    title: 'Gerçekçi beklenti',
+    text: 'Hukuki yolların olası sonuçları ve riskleri baştan konuşulur. Hiçbir dava için sonuç taahhüdü verilmez.',
+  },
+  {
+    title: 'Uygun olduğunda önce uzlaşma',
+    text: 'Uyuşmazlığın niteliği elveriyorsa dava açmadan önce görüşme ve arabuluculuk yolları değerlendirilir.',
+  },
+  {
+    title: 'Gizlilik',
+    text: 'Paylaştığınız bilgi ve belgeler avukatın sır saklama yükümlülüğü kapsamında korunur.',
+  },
+];
+---
+
+<BaseLayout
+  title={pageTitle('Hakkımda', siteName)}
+  description={`${siteName}: çalışma alanları ve ilkeleri. Açık iletişim, gerçekçi beklenti, uygun olduğunda önce uzlaşma ve gizlilik.`}
+>
+  <div class="prose">
+    <h1>Hakkımda</h1>
+    <p class="lead">
+      {siteName}, sigorta, kira, yabancılar ve ceza hukuku alanlarında çalışmaktadır.
+    </p>
+    <p>
+      Bir hukuki sorunla karşılaşan kişinin ilk ihtiyacı çoğu zaman durumunu doğru anlamaktır. Bu nedenle çalışma,
+      belgelerin incelenmesi ve seçeneklerin sade bir dille açıklanmasıyla başlar. Hangi yolun izleneceğine, bu
+      bilgilerle birlikte karar verilir.
+    </p>
+  </div>
+
+  <section class="about-section" aria-labelledby="calisma-ilkeleri">
+    <h2 id="calisma-ilkeleri">Çalışma ilkeleri</h2>
+    <dl class="about-list">
+      {
+        PRINCIPLES.map(({ title, text }) => (
+          <div>
+            <dt>{title}</dt>
+            <dd>{text}</dd>
+          </div>
+        ))
+      }
+    </dl>
+  </section>
+
+  <ContactPrompt />
+</BaseLayout>
+
+<style>
+  .about-section {
+    margin-top: var(--space-12);
+  }
+
+  .about-list {
+    margin: 0;
+    border-top: 1px solid var(--color-accent);
+  }
+
+  .about-list > div {
+    padding-block: var(--space-4);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .about-list dt {
+    font-family: var(--font-heading);
+    font-size: var(--text-lg);
+    font-weight: 600;
+    color: var(--color-primary);
+  }
+
+  .about-list dd {
+    margin: var(--space-1) 0 0;
+    max-width: var(--reading-width);
+  }
+
+  @media (min-width: 48rem) {
+    .about-section {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+      gap: var(--space-8);
+    }
+
+    .about-section h2 {
+      margin-top: var(--space-4);
+    }
+  }
+</style>

@@ -1,8 +1,11 @@
-// WHY: fictional placeholder until the firm confirms its name; real office data comes from GET /office at build time.
-export const SITE_NAME = 'Av. Ayşe Örnek Hukuk Bürosu';
+const MAX_TITLE_LENGTH = 60;
 
-export function pageTitle(page: string): string {
-  return `${page} | ${SITE_NAME}`;
+// WHY: fictional, because the repo is public; the displayed name comes from GET /office at build time.
+export const FALLBACK_SITE_NAME = 'Av. Ayşe Örnek Hukuk Bürosu';
+
+export function pageTitle(page: string, siteName: string): string {
+  const title = `${page} | ${siteName}`;
+  return title.length <= MAX_TITLE_LENGTH ? title : page;
 }
 
 export const NAV_ITEMS = [
@@ -17,4 +20,8 @@ export const NAV_ITEMS = [
 export function cleanPath(pathname: string): string {
   const withoutExtension = pathname.replace(/(\/index)?\.html$/, '').replace(/\/+$/, '');
   return withoutExtension === '' ? '/' : withoutExtension;
+}
+
+export function isInSection(currentPath: string, href: string): boolean {
+  return currentPath === href || (href !== '/' && currentPath.startsWith(`${href}/`));
 }

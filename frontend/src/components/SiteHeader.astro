@@ -1,18 +1,25 @@
 ---
-import { NAV_ITEMS, SITE_NAME, cleanPath } from '../lib/site';
+import { loadSiteName } from '../lib/office';
+import { NAV_ITEMS, cleanPath, isInSection } from '../lib/site';
 
+const siteName = await loadSiteName();
 const currentPath = cleanPath(Astro.url.pathname);
+
+function ariaCurrent(href: string): 'page' | 'true' | undefined {
+  if (currentPath === href) return 'page';
+  return isInSection(currentPath, href) ? 'true' : undefined;
+}
 ---
 
 <header class="site-header">
   <div class="container site-header__inner">
-    <a class="site-header__brand" href="/">{SITE_NAME}</a>
+    <a class="site-header__brand" href="/">{siteName}</a>
     <nav aria-label="Ana menü">
       <ul class="site-nav">
         {
           NAV_ITEMS.map((item) => (
             <li>
-              <a href={item.href} aria-current={currentPath === item.href ? 'page' : undefined}>
+              <a href={item.href} aria-current={ariaCurrent(item.href)}>
                 {item.label}
               </a>
             </li>
@@ -68,7 +75,7 @@ const currentPath = cleanPath(Astro.url.pathname);
     border-bottom-color: var(--color-accent);
   }
 
-  .site-nav a[aria-current='page'] {
+  .site-nav a[aria-current] {
     color: var(--color-primary);
     font-weight: 600;
     border-bottom-color: var(--color-primary);
