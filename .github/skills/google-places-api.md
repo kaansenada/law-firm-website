@@ -31,6 +31,8 @@ Drop reviews with empty text. Keep Google's order.
 
 ## Embed and directions URLs (built in the BFF)
 - Embed: `https://www.google.com/maps/embed/v1/place?key={EMBED_KEY}&q=place_id:{PLACE_ID}&language=tr`
+- Embed without a key (local only): `https://www.google.com/maps?q={url-encoded address}&output=embed&hl=tr`.
+  It is an unofficial keyless format, so production sets the key.
 - Directions: `https://www.google.com/maps/dir/?api=1&destination={url-encoded address}&destination_place_id={PLACE_ID}`
 
 ## Feature flag

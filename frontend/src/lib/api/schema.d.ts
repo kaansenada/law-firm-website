@@ -165,8 +165,9 @@ export interface components {
             /**
              * Format: uri
              * @description Maps Embed API iframe src (uses the public, referrer-restricted key). In local
-             *     development without an embed key the URL has no `key` parameter, so Google shows
-             *     its own error box inside the iframe.
+             *     development without an embed key it is a keyless fallback on the same host,
+             *     `https://www.google.com/maps?q=<address>&output=embed&hl=tr`, which searches by
+             *     the office address (never by place ID). Use it as the iframe src either way.
              */
             embedUrl: string;
             /**
