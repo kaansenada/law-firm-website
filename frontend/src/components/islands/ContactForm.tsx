@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ChangeEvent, type SubmitEvent } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ChangeEvent, type SubmitEvent } from 'react';
 import { createContactRequest, type ContactResult, type FieldError } from '../../lib/api/client';
 import {
   CONTACT_FIELDS,
@@ -34,6 +34,18 @@ const EMPTY_VALUES: ContactFormValues = {
   privacyNoticeRead: false,
 };
 
+function readFormValues(form: HTMLFormElement): ContactFormValues {
+  const data = new FormData(form);
+  const text = (field: ContactField) => String(data.get(field) ?? '');
+  return {
+    fullName: text('fullName'),
+    email: text('email'),
+    phone: text('phone'),
+    message: text('message'),
+    privacyNoticeRead: data.has('privacyNoticeRead'),
+  };
+}
+
 function serverErrorsToFields(errors: FieldError[]): FieldErrors {
   const mapped: FieldErrors = {};
   for (const error of errors) {
@@ -63,6 +75,8 @@ export default function ContactForm() {
   const [values, setValues] = useState<ContactFormValues>(EMPTY_VALUES);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
+  const [isHydrated, setIsHydrated] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
   const submittingRef = useRef(false);
   const fieldRefs = useRef<Partial<Record<ContactField, HTMLInputElement | HTMLTextAreaElement | null>>>({});
   const statusRef = useRef<HTMLDivElement>(null);
@@ -74,6 +88,12 @@ export default function ContactForm() {
     error: `${idPrefix}-${field}-error`,
     hint: `${idPrefix}-${field}-hint`,
   });
+
+  // WHY: React keeps text typed before hydration in the DOM but not in state, and the next render would erase it.
+  useLayoutEffect(() => {
+    if (formRef.current) setValues(readFormValues(formRef.current));
+    setIsHydrated(true);
+  }, []);
 
   // WHY: focusing after the commit lets screen readers hear the error text that aria-describedby points to.
   useEffect(() => {
@@ -223,7 +243,22 @@ export default function ContactForm() {
         : 'status--error';
 
   return (
-    <form className="form" noValidate onSubmit={handleSubmit} aria-busy={isSubmitting}>
+    // WHY: post keeps personal data out of the URL if the browser ever submits this form without React.
+    <form
+      ref={formRef}
+      className="form"
+      method="post"
+      noValidate
+      onSubmit={handleSubmit}
+      aria-busy={isSubmitting}
+    >
+      <noscript>
+        <p className="status status--info">
+          Bu formu kullanabilmek için tarayıcınızda JavaScript'in açık olması gerekir. Lütfen JavaScript'i açıp sayfayı
+          yenileyiniz.
+        </p>
+      </noscript>
+
       <div
         ref={statusRef}
         className={visibleStatus.kind === 'idle' ? 'status' : `status ${statusTone}`}
@@ -383,7 +418,7 @@ export default function ContactForm() {
         )}
       </div>
 
-      <button type="submit" className="button" disabled={isSubmitting}>
+      <button type="submit" className="button" disabled={!isHydrated || isSubmitting}>
         {isSubmitting ? 'Gönderiliyor…' : 'Gönder'}
       </button>
     </form>

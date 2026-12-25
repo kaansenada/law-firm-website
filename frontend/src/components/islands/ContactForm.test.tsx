@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import ContactForm from './ContactForm';
 
@@ -27,8 +28,20 @@ function submit() {
   fireEvent.click(screen.getByRole('button', { name: 'Gönder' }));
 }
 
+function mountServerMarkup() {
+  const container = document.createElement('div');
+  container.innerHTML = renderToString(<ContactForm />);
+  document.body.append(container);
+  return container;
+}
+
+function submitButton(): HTMLButtonElement {
+  return screen.getByRole('button', { name: 'Gönder' });
+}
+
 afterEach(() => {
   cleanup();
+  document.body.replaceChildren();
   vi.unstubAllGlobals();
 });
 
@@ -69,5 +82,62 @@ describe('ContactForm focus and status', () => {
 
     expect(status.childElementCount).toBe(0);
     expect(status.textContent).toBe('');
+  });
+});
+
+describe('ContactForm before and during hydration', () => {
+  it('never puts field values in a URL when submitted natively', () => {
+    const form = mountServerMarkup().querySelector('form');
+
+    expect(form?.getAttribute('method')).toBe('post');
+  });
+
+  it('does not submit natively while the server markup is not hydrated', () => {
+    const container = mountServerMarkup();
+    const onNativeSubmit = vi.fn((event: Event) => event.preventDefault());
+    container.addEventListener('submit', onNativeSubmit);
+
+    submitButton().click();
+
+    expect(submitButton().disabled).toBe(true);
+    expect(onNativeSubmit).not.toHaveBeenCalled();
+  });
+
+  it('tells visitors without JavaScript that the form needs it', () => {
+    const notice = mountServerMarkup().querySelector('noscript');
+
+    expect(notice?.textContent).toContain('JavaScript');
+  });
+
+  it('enables the submit button once hydrated', () => {
+    const container = mountServerMarkup();
+
+    render(<ContactForm />, { container, hydrate: true });
+
+    expect(submitButton().disabled).toBe(false);
+  });
+
+  it('keeps and sends what was typed before hydration', async () => {
+    const fetchMock = respondWith(202, { status: 'RECEIVED' });
+    const container = mountServerMarkup();
+    field(/Ad Soyad/).value = 'Deneme Kişi';
+    field(/E-posta/).value = 'deneme@example.com';
+    field(/Telefon/).value = '0212 000 00 00';
+    field(/Mesaj/).value = 'Bu bir deneme mesajıdır.';
+    (field(/okudum/) as HTMLInputElement).checked = true;
+
+    render(<ContactForm />, { container, hydrate: true });
+
+    expect(field(/Ad Soyad/).value).toBe('Deneme Kişi');
+    submit();
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(JSON.parse(String(init.body))).toMatchObject({
+      fullName: 'Deneme Kişi',
+      email: 'deneme@example.com',
+      phone: '0212 000 00 00',
+      message: 'Bu bir deneme mesajıdır.',
+      privacyNoticeRead: true,
+    });
   });
 });
