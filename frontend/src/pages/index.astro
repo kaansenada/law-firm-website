@@ -1,0 +1,17 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE_NAME } from '../lib/site';
+---
+
+<BaseLayout
+  title={`${SITE_NAME} | İzmir`}
+  description="Sigorta hukuku, kira hukuku, yabancılar hukuku ve ceza hukuku alanlarında hukuki bilgi ve iletişim bilgileri."
+>
+  <div class="prose">
+    <h1>{SITE_NAME}</h1>
+    <p class="lead">
+      Bu sayfa hazırlık aşamasındadır. Çalışma alanları, makaleler ve büro bilgileri yakında eklenecektir.
+    </p>
+    <p>Sorularınız için <a href="/iletisim">iletişim sayfasındaki</a> formu kullanabilirsiniz.</p>
+  </div>
+</BaseLayout>

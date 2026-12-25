@@ -1,0 +1,24 @@
+---
+import { NAV_ITEMS, SITE_NAME, cleanPath } from '../lib/site';
+
+const currentPath = cleanPath(Astro.url.pathname);
+---
+
+<header class="site-header">
+  <div class="container site-header__inner">
+    <a class="site-header__brand" href="/">{SITE_NAME}</a>
+    <nav aria-label="Ana menü">
+      <ul class="site-nav">
+        {
+          NAV_ITEMS.map((item) => (
+            <li>
+              <a href={item.href} aria-current={currentPath === item.href ? 'page' : undefined}>
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+  </div>
+</header>

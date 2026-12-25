@@ -1,0 +1,34 @@
+---
+import { SITE_NAME, cleanPath } from '../lib/site';
+
+interface Props {
+  title: string;
+  description: string;
+  ogType?: 'website' | 'article';
+  ogImage?: string;
+  noindex?: boolean;
+}
+
+const { title, description, ogType = 'website', ogImage = '/og-default.png', noindex = false } = Astro.props;
+
+const canonical = new URL(cleanPath(Astro.url.pathname), Astro.site).href;
+const ogImageUrl = new URL(ogImage, Astro.site).href;
+---
+
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>{title}</title>
+<meta name="description" content={description} />
+<link rel="canonical" href={canonical} />
+{noindex && <meta name="robots" content="noindex" />}
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="sitemap" href="/sitemap-index.xml" />
+
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:url" content={canonical} />
+<meta property="og:type" content={ogType} />
+<meta property="og:image" content={ogImageUrl} />
+<meta property="og:locale" content="tr_TR" />
+<meta property="og:site_name" content={SITE_NAME} />
+<slot />
