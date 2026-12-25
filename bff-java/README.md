@@ -96,7 +96,7 @@ Configuration: every environment variable in the root `README.md` maps to a prop
 ```
 
 - Tests run under the `tr_TR` locale (Surefire `argLine`), so Turkish-I bugs fail the build.
-- `BffApplicationSmokeTest` and `ContactPersistenceTest` start MongoDB 8 with Testcontainers. They
+- `BffApplicationSmokeTest`, `ContactIndexInitializerTest` and `ContactPersistenceTest` start MongoDB 8 with Testcontainers. They
   are **skipped** when Docker is not running. Every other test runs without Docker.
 - `ContactContractTest`, `OfficeContractTest` and `ReviewsContractTest` validate every request and response against `../contracts/openapi.yaml`
   with swagger-request-validator (`com.atlassian.oai:openapi-request-validator-core`, its 3.x name).
@@ -148,8 +148,17 @@ Decisions:
 - **Mail failure:** the request is stored *before* the mail is sent. If sending fails, the BFF logs
   `contact_request.notification_failed id=<id> type=<exception class>` (no address, no message text)
   and still answers 202, because the request is safe in MongoDB and a retry by the visitor would only
-  create a duplicate. There is no automatic resend yet: the firm must watch for that log event.
+  create a duplicate. The scheduled retry (next point) sends the mail later.
   SMTP connect/read/write timeouts are 5 s each.
+- **Mail retry:** a request is stored with `notificationDueAt` (creation time + 2 min) while its mail is
+  pending; the field is removed once the mail is sent. Every `CONTACT_NOTIFICATION_RETRY_INTERVAL` (ISO-8601,
+  default `PT5M`) the BFF mails due requests, earliest due first, at most 20 per run, and stops at the
+  first failure. The failed request goes to the back of the queue, so one mail that the server always rejects cannot
+  block the others. Only this field is updated; `createdAt`, the TTL and `status` are untouched.
+  Requests without the field (stored before this feature, or while notifications were off) are never mailed.
+  Delivery is at least once: a crash between sending and clearing the field, or more than one BFF instance, can
+  send a duplicate. Attempts are not capped: they go on until the mail is sent or the request expires.
+  `contact_request.notification_retry_failed` and `notification_clear_failed` in the log mean MongoDB failed.
 - **No notification configured:** with `CONTACT_NOTIFY_TO` empty (the dev default) no mail is sent
   and requests are only stored. `MAIL_FROM` is required whenever `CONTACT_NOTIFY_TO` is set.
 - **Mail content:** the body contains the visitor's data (the firm must answer); the subject has no

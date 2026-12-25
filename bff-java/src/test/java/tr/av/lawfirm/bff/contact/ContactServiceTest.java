@@ -48,6 +48,7 @@ class ContactServiceTest {
         notifier = mock(ContactNotifier.class);
         when(notices.existsByIdAndActiveTrue("2026-12")).thenReturn(true);
         when(repository.save(any())).thenAnswer(inv -> withId(inv.getArgument(0)));
+        when(notifier.enabled()).thenReturn(true);
         when(notifier.notifyFirm(any())).thenReturn(true);
         PrivacyNoticeService privacy = new PrivacyNoticeService(notices, new PrivacyProperties("2026-12"));
         service = new ContactService(repository, privacy, notifier, Clock.fixed(NOW, ZoneOffset.UTC));
@@ -59,7 +60,8 @@ class ContactServiceTest {
 
     static ContactRequestDocument withId(ContactRequestDocument d) {
         return new ContactRequestDocument("6766a1b2c3d4e5f601234567", d.fullName(), d.email(), d.phone(),
-                d.message(), d.privacyNoticeVersion(), d.acknowledgedAt(), d.createdAt(), d.status());
+                d.message(), d.privacyNoticeVersion(), d.acknowledgedAt(), d.createdAt(), d.status(),
+                d.notificationDueAt());
     }
 
     @Test
@@ -79,7 +81,11 @@ class ContactServiceTest {
         assertThat(doc.createdAt()).isEqualTo(Instant.parse("2026-12-21T10:15:30.123Z"));
         assertThat(doc.acknowledgedAt()).isEqualTo(doc.createdAt());
 
+        assertThat(doc.notificationDueAt()).as("pending from the first save, due after the grace period")
+                .isEqualTo(doc.createdAt().plus(ContactRequestDocument.FIRST_ATTEMPT_GRACE));
+
         verify(notifier).notifyFirm(any());
+        verify(repository).clearNotification("6766a1b2c3d4e5f601234567");
         assertThat(output).contains("contact_request.accepted id=6766a1b2c3d4e5f601234567");
         assertNoPersonalData(output);
     }
@@ -124,6 +130,7 @@ class ContactServiceTest {
         assertThatCode(() -> service.submit(valid())).doesNotThrowAnyException();
 
         verify(repository).save(any());
+        verify(repository, never()).clearNotification(any());
         assertThat(output).contains("contact_request.notification_failed id=6766a1b2c3d4e5f601234567")
                 .contains("type=org.springframework.mail.MailSendException");
         assertNoPersonalData(output);
@@ -131,12 +138,27 @@ class ContactServiceTest {
 
     @Test
     void notificationsNotConfiguredStillAcceptTheRequest(CapturedOutput output) {
+        when(notifier.enabled()).thenReturn(false);
         when(notifier.notifyFirm(any())).thenReturn(false);
 
         service.submit(valid());
 
-        verify(repository).save(any());
+        ArgumentCaptor<ContactRequestDocument> stored = ArgumentCaptor.forClass(ContactRequestDocument.class);
+        verify(repository).save(stored.capture());
+        assertThat(stored.getValue().notificationDueAt()).isNull();
         assertThat(output).contains("contact_request.accepted").doesNotContain("notification_sent");
+    }
+
+    @Test
+    void failingToClearTheSentNotificationStillAcceptsTheRequest(CapturedOutput output) {
+        doThrow(new DataAccessResourceFailureException("mongo down " + EMAIL)).when(repository).clearNotification(any());
+
+        assertThatCode(() -> service.submit(valid())).doesNotThrowAnyException();
+
+        assertThat(output).contains("contact_request.notification_sent")
+                .contains("contact_request.notification_clear_failed id=6766a1b2c3d4e5f601234567")
+                .doesNotContain("contact_request.notification_failed");
+        assertNoPersonalData(output);
     }
 
     @Test
@@ -158,7 +180,7 @@ class ContactServiceTest {
     @Test
     void toStringNeverShowsPersonalData() {
         assertThat(valid().toString()).doesNotContain(NAME, EMAIL, PHONE, MESSAGE);
-        assertThat(ContactRequestDocument.newRequest(valid(), NOW).toString()).doesNotContain(NAME, EMAIL, PHONE, MESSAGE);
+        assertThat(ContactRequestDocument.newRequest(valid(), NOW, true).toString()).doesNotContain(NAME, EMAIL, PHONE, MESSAGE);
     }
 
     static void assertNoPersonalData(CapturedOutput output) {

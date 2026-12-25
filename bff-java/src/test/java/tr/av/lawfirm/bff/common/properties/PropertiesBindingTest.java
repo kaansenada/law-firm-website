@@ -87,6 +87,7 @@ class PropertiesBindingTest {
                         "bff.privacy.current-notice-version=2026-12",
                         "bff.contact.retention-days=365",
                         "bff.contact.rate-limit=5/10m",
+                        "bff.contact.notification-retry-interval=PT5M",
                         "bff.cors.allowed-origins=http://localhost:4321",
                         "bff.office.name=Örnek Hukuk Bürosu",
                         "bff.office.address=Örnek Mah. No:1, İstanbul");
@@ -139,7 +140,8 @@ class PropertiesBindingTest {
             new ApplicationContextRunner().withUserConfiguration(PropertiesOnly.class)
                     .withPropertyValues("bff.google.places.language=tr", "bff.google.places.timeout=3000",
                             "bff.google.places.cache-ttl=PT30M", "bff.privacy.current-notice-version=2026-12",
-                            "bff.contact.retention-days=365", "bff.contact.rate-limit=5/10m")
+                            "bff.contact.retention-days=365", "bff.contact.rate-limit=5/10m",
+                            "bff.contact.notification-retry-interval=PT5M")
                     .run(context -> assertThat(context).getFailure()
                             .rootCause().hasMessageContaining("bff.office"));
             runner.withPropertyValues("bff.office.name= ").run(context -> assertThat(context).hasFailed());
@@ -160,6 +162,7 @@ class PropertiesBindingTest {
             runner.withPropertyValues("bff.google.places.place-id=../v1/other").run(context -> assertThat(context).hasFailed());
             runner.withPropertyValues("bff.contact.retention-days=0").run(context -> assertThat(context).hasFailed());
             runner.withPropertyValues("bff.contact.rate-limit=5 per minute").run(context -> assertThat(context).hasFailed());
+            runner.withPropertyValues("bff.contact.notification-retry-interval=PT0S").run(context -> assertThat(context).hasFailed());
             runner.withPropertyValues("bff.contact.notify-to=not-an-email").run(context -> assertThat(context).hasFailed());
             runner.withPropertyValues("bff.contact.mail-from=not-an-email").run(context -> assertThat(context).hasFailed());
             runner.withPropertyValues("bff.privacy.current-notice-version=v1").run(context -> assertThat(context).hasFailed());

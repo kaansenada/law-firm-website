@@ -87,5 +87,6 @@ Copy `infra/compose/.env.example` to `infra/compose/.env` and fill it in. Never 
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` | BFF | password |
 | `MAIL_FROM` (required when `CONTACT_NOTIFY_TO` is set) | BFF | no |
 | `CONTACT_NOTIFY_TO` | BFF | no |
+| `CONTACT_NOTIFICATION_RETRY_INTERVAL` (`PT5M`) | BFF | no |
 | `CORS_ALLOWED_ORIGINS` | BFF | no |
 | `PUBLIC_BFF_BASE_URL` | frontend (the only one) | no |

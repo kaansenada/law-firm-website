@@ -5,6 +5,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
+import java.time.Duration;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -19,13 +20,14 @@ class ContactNotifierTest {
     private static final ContactRequestDocument STORED = new ContactRequestDocument("6766a1b2c3d4e5f601234567",
             "Ayşe Yılmaz", "ayse.test@example.com", null, "Kira sözleşmesi hakkında görüşmek istiyorum.",
             "2026-12", Instant.parse("2026-12-21T10:15:30Z"), Instant.parse("2026-12-21T10:15:30Z"),
-            ContactRequestDocument.Status.NEW);
+            ContactRequestDocument.Status.NEW, null);
 
     @Test
     void sendsAPlainTextMailWithTheRequestAndNoPersonalDataInTheSubject() {
         ContactNotifier notifier = new ContactNotifier(mailSender,
-                new ContactProperties(365, "5/10m", "office@example.com", "website@example.com"));
+                new ContactProperties(365, "5/10m", "office@example.com", "website@example.com", Duration.ofMinutes(5)));
 
+        assertThat(notifier.enabled()).isTrue();
         assertThat(notifier.notifyFirm(STORED)).isTrue();
 
         ArgumentCaptor<SimpleMailMessage> sent = ArgumentCaptor.forClass(SimpleMailMessage.class);
@@ -43,8 +45,9 @@ class ContactNotifierTest {
 
     @Test
     void sendsNothingWhenNoRecipientIsConfigured() {
-        ContactNotifier notifier = new ContactNotifier(mailSender, new ContactProperties(365, "5/10m", "", ""));
+        ContactNotifier notifier = new ContactNotifier(mailSender, new ContactProperties(365, "5/10m", "", "", Duration.ofMinutes(5)));
 
+        assertThat(notifier.enabled()).isFalse();
         assertThat(notifier.notifyFirm(STORED)).isFalse();
         verifyNoInteractions(mailSender);
     }

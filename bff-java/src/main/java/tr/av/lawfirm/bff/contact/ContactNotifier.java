@@ -35,8 +35,12 @@ public class ContactNotifier {
         }
     }
 
+    public boolean enabled() {
+        return properties.notificationEnabled();
+    }
+
     public boolean notifyFirm(ContactRequestDocument request) {
-        if (!properties.notificationEnabled()) {
+        if (!enabled()) {
             return false;
         }
         SimpleMailMessage mail = new SimpleMailMessage();

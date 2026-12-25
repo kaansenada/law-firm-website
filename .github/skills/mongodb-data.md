@@ -14,6 +14,7 @@
 | `acknowledgedAt` | date | set by the server, never by the client |
 | `createdAt` | date | set by the server; drives the TTL index |
 | `status` | string | `NEW` or `ANSWERED` |
+| `notificationDueAt` | date, optional | set while the email to the firm is pending; removed once it is sent |
 
 Indexes:
 - `{ createdAt: 1 }` with `expireAfterSeconds = CONTACT_RETENTION_DAYS × 86400` (TTL).

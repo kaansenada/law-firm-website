@@ -77,5 +77,6 @@ bff:
     rate-limit: ${CONTACT_RATE_LIMIT:5/10m}
     notify-to: ${CONTACT_NOTIFY_TO:}
     mail-from: ${MAIL_FROM:}
+    notification-retry-interval: ${CONTACT_NOTIFICATION_RETRY_INTERVAL:PT5M}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4321}
