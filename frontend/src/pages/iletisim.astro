@@ -31,3 +31,23 @@ import { pageTitle } from '../lib/site';
     <OfficeBlock />
   </div>
 </BaseLayout>
+
+<style>
+  .contact-layout {
+    display: grid;
+    gap: var(--space-8);
+  }
+
+  /* WHY: the grid children include the OfficeBlock root, which carries no scope attribute from this page. */
+  .contact-layout > :global(*) {
+    min-width: 0;
+  }
+
+  @media (min-width: 64rem) {
+    .contact-layout {
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+      gap: var(--space-12);
+      align-items: start;
+    }
+  }
+</style>

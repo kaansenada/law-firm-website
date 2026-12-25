@@ -62,3 +62,62 @@ const mapReferrerPolicy = 'strict-origin-when-cross-origin';
     </section>
   )
 }
+
+<style>
+  .office__contact {
+    font-style: normal;
+  }
+
+  .office__contact p {
+    margin-bottom: var(--space-2);
+  }
+
+  .office__name {
+    font-weight: 600;
+  }
+
+  .office__phone a {
+    display: inline-block;
+    min-height: var(--tap-target);
+    line-height: var(--tap-target);
+  }
+
+  .office__hours {
+    list-style: none;
+    margin: 0 0 var(--space-4);
+    padding: 0;
+  }
+
+  .office__map {
+    aspect-ratio: 4 / 3;
+    width: 100%;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: var(--color-surface);
+  }
+
+  .office__map iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+
+  .office__directions {
+    margin-top: var(--space-3);
+  }
+
+  .office__directions a {
+    display: inline-block;
+    min-height: var(--tap-target);
+    line-height: 1.4;
+    padding-block: var(--space-2);
+  }
+
+  @media (min-width: 64rem) {
+    .office__map {
+      aspect-ratio: 1 / 1;
+    }
+  }
+</style>

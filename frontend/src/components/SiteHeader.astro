@@ -22,3 +22,64 @@ const currentPath = cleanPath(Astro.url.pathname);
     </nav>
   </div>
 </header>
+
+<style>
+  .site-header {
+    border-bottom: 2px solid var(--color-accent);
+    background: var(--color-bg);
+  }
+
+  .site-header__inner {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding-block: var(--space-3);
+  }
+
+  .site-header__brand {
+    font-family: var(--font-heading);
+    font-size: var(--text-lg);
+    font-weight: 600;
+    text-decoration: none;
+    color: var(--color-primary);
+  }
+
+  .site-nav {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+  }
+
+  .site-nav a {
+    display: inline-block;
+    padding-block: var(--space-2);
+    min-height: var(--tap-target);
+    line-height: 28px;
+    text-decoration: none;
+    color: var(--color-text);
+    border-bottom: 2px solid transparent;
+  }
+
+  .site-nav a:hover {
+    color: var(--color-primary);
+    border-bottom-color: var(--color-accent);
+  }
+
+  .site-nav a[aria-current='page'] {
+    color: var(--color-primary);
+    font-weight: 600;
+    border-bottom-color: var(--color-primary);
+  }
+
+  @media (min-width: 48rem) {
+    .site-header__inner {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      padding-block: var(--space-4);
+    }
+  }
+</style>
