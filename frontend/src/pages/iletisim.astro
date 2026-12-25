@@ -1,0 +1,23 @@
+---
+import ContactForm from '../components/islands/ContactForm';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { PRIVACY_NOTICE_PATH } from '../lib/kvkk/notice';
+---
+
+<BaseLayout
+  title="İletişim | Av. Ayşe Örnek Hukuk Bürosu"
+  description="Büroya iletişim formu ile ulaşabilirsiniz. Formdaki bilgiler yalnızca talebinize yanıt vermek için kullanılır."
+>
+  <div class="prose">
+    <h1>İletişim</h1>
+    <p class="lead">Sorunuzu aşağıdaki form ile iletebilirsiniz. Talebiniz incelendikten sonra size dönüş yapılır.</p>
+    <p>
+      Formda paylaştığınız bilgiler yalnızca talebinize yanıt vermek amacıyla işlenir. Ayrıntılar için <a href={PRIVACY_NOTICE_PATH}>KVKK Aydınlatma Metni</a>'ni
+      inceleyebilirsiniz.
+    </p>
+    <p class="form__hint">Telefon dışındaki tüm alanların doldurulması gerekir.</p>
+  </div>
+
+  <h2>İletişim formu</h2>
+  <ContactForm client:visible />
+</BaseLayout>
