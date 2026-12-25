@@ -39,6 +39,7 @@ afterEach(() => {
 
 describe('loadOffice', () => {
   it('returns the office and requests it from the build-time base URL with a timeout signal', async () => {
+    vi.stubEnv('BFF_BUILD_BASE_URL', '');
     const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => okResponse());
     vi.stubGlobal('fetch', fetchMock);
     const { loadOffice } = await freshOfficeModule();
@@ -84,7 +85,19 @@ describe('loadOffice', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it('does not cache a failure, so the next call retries', async () => {
+  it('keeps a failure during a build, so later pages do not wait again', async () => {
+    vi.stubEnv('DEV', false);
+    const fetchMock = vi.fn(async () => Promise.reject(new TypeError('fetch failed')));
+    vi.stubGlobal('fetch', fetchMock);
+    const { loadOffice } = await freshOfficeModule();
+
+    expect(await loadOffice()).toBeNull();
+    expect(await loadOffice()).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not cache a failure in dev, so the next call retries', async () => {
+    vi.stubEnv('DEV', true);
     const fetchMock = vi
       .fn<() => Promise<Response>>()
       .mockRejectedValueOnce(new TypeError('fetch failed'))

@@ -27,13 +27,13 @@ async function fetchOfficeOnce(): Promise<Office | null> {
   }
 }
 
-// WHY: several components share one request per build, but a failure is not kept so `astro dev` recovers once the BFF is up.
+// WHY: one request per build, failures included (no 5 s wait per page); only `astro dev` drops a failure so it recovers once the BFF is up.
 export function loadOffice(): Promise<Office | null> {
   if (officePromise) return officePromise;
   const attempt = fetchOfficeOnce();
   officePromise = attempt;
   void attempt.then((office) => {
-    if (office === null && officePromise === attempt) officePromise = undefined;
+    if (office === null && import.meta.env.DEV && officePromise === attempt) officePromise = undefined;
   });
   return attempt;
 }
