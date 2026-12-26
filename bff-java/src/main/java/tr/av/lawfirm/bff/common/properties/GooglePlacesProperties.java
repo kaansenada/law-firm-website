@@ -19,6 +19,7 @@ public record GooglePlacesProperties(
         @NotBlank @Pattern(regexp = "^[a-z]{2}(-[A-Z]{2})?$") String language,
         @NotNull @DurationUnit(ChronoUnit.MILLIS) Duration timeout,
         boolean reviewsEnabled,
+        boolean reviewsSampleData,
         @NotNull Duration cacheTtl) {
 
     public GooglePlacesProperties {
@@ -49,11 +50,17 @@ public record GooglePlacesProperties(
         return !reviewsEnabled || hasKeyAndPlaceId();
     }
 
+    @AssertTrue(message = "REVIEWS_SAMPLE_DATA and REVIEWS_ENABLED cannot both be true; set one of them to false")
+    public boolean isSampleDataSeparateFromRealReviews() {
+        return !(reviewsSampleData && reviewsEnabled);
+    }
+
     // WHY: the key must never appear in logs or actuator output.
     @Override
     public String toString() {
         return "GooglePlacesProperties[apiKey=" + (Texts.hasText(apiKey) ? "***" : "<blank>")
                 + ", placeId=" + placeId + ", language=" + language + ", timeout=" + timeout
-                + ", reviewsEnabled=" + reviewsEnabled + ", cacheTtl=" + cacheTtl + "]";
+                + ", reviewsEnabled=" + reviewsEnabled
+                + ", reviewsSampleData=" + reviewsSampleData + ", cacheTtl=" + cacheTtl + "]";
     }
 }

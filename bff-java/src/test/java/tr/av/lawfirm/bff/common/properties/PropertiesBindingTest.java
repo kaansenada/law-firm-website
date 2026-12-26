@@ -33,6 +33,7 @@ class PropertiesBindingTest {
     @Test
     void applicationYmlDefaultsAreSafe() {
         assertThat(places.reviewsEnabled()).as("reviews stay off until the firm approves").isFalse();
+        assertThat(places.reviewsSampleData()).as("made-up reviews are only for a local demo").isFalse();
         assertThat(places.apiKey()).isNullOrEmpty();
         assertThat(places.placeId()).isNullOrEmpty();
         assertThat(places.language()).isEqualTo("tr");
@@ -57,7 +58,7 @@ class PropertiesBindingTest {
     @Test
     void placesToStringNeverPrintsTheKey() {
         GooglePlacesProperties withKey = new GooglePlacesProperties("AIza-not-a-real-key", "p", "tr",
-                Duration.ofSeconds(3), true, Duration.ofMinutes(30));
+                Duration.ofSeconds(3), true, false, Duration.ofMinutes(30));
         assertThat(withKey.toString()).doesNotContain("AIza-not-a-real-key").contains("apiKey=***");
     }
 
@@ -109,6 +110,22 @@ class PropertiesBindingTest {
             runner.withPropertyValues("bff.google.places.reviews-enabled=true",
                             "bff.google.places.api-key=  ", "bff.google.places.place-id=ChIJexamplePlaceId_123")
                     .run(context -> assertThat(context).as("a blank key counts as missing").hasFailed());
+        }
+
+        @Test
+        void sampleReviewsStartWithoutKeyOrPlaceId() {
+            runner.withPropertyValues("bff.google.places.reviews-sample-data=true")
+                    .run(context -> assertThat(context).hasNotFailed());
+        }
+
+        @Test
+        void sampleReviewsCannotBeCombinedWithRealReviews() {
+            runner.withPropertyValues("bff.google.places.reviews-sample-data=true",
+                            "bff.google.places.reviews-enabled=true",
+                            "bff.google.places.api-key=dummy", "bff.google.places.place-id=ChIJexamplePlaceId_123")
+                    .run(context -> assertThat(context).getFailure()
+                            .rootCause().hasMessageContaining(
+                                    "REVIEWS_SAMPLE_DATA and REVIEWS_ENABLED cannot both be true"));
         }
 
         @Test

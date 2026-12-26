@@ -43,7 +43,9 @@ public class ReviewsService {
                         value.status() == ReviewsResponse.Status.OK ? okTtl : failureTtl))
                 .build();
 
-        if (!properties.reviewsEnabled()) {
+        if (properties.reviewsSampleData()) {
+            log.warn("reviews.sample_data REVIEWS_SAMPLE_DATA=true; /api/v1/reviews answers made-up reviews, for a local demo only");
+        } else if (!properties.reviewsEnabled()) {
             log.info("reviews.disabled REVIEWS_ENABLED=false; /api/v1/reviews answers UNAVAILABLE without calling Google");
         } else if (!properties.hasKeyAndPlaceId()) {
             log.warn("reviews.not_configured apiKeySet={} placeIdSet={}; answering UNAVAILABLE",
@@ -52,6 +54,9 @@ public class ReviewsService {
     }
 
     public ReviewsResponse reviews() {
+        if (properties.reviewsSampleData()) {
+            return SampleReviews.response();
+        }
         if (!properties.reviewsEnabled() || !properties.hasKeyAndPlaceId()) {
             return ReviewsResponse.unavailable();
         }

@@ -61,6 +61,7 @@ class ApplicationYmlPropertiesTest {
             assertThat(binder.bind("bff.contact.notify-to", String.class).get()).isEqualTo("office@example.com");
             assertThat(binder.bind("bff.contact.mail-from", String.class).get()).isEqualTo("website@example.com");
             assertThat(binder.bind("bff.google.places.reviews-enabled", Boolean.class).get()).isTrue();
+            assertThat(binder.bind("bff.google.places.reviews-sample-data", Boolean.class).get()).isTrue();
             assertThat(binder.bind("bff.google.places.api-key", String.class).get()).isEqualTo("places-key");
             assertThat(binder.bind("bff.google.places.place-id", String.class).get()).isEqualTo("place-id");
             assertThat(binder.bind("bff.google.maps-embed.api-key", String.class).get()).isEqualTo("embed-key");
@@ -69,7 +70,7 @@ class ApplicationYmlPropertiesTest {
             assertThat(binder.bind("bff.office.map-query", String.class).get()).isEqualTo("map query");
             assertThat(binder.bind("bff.office.opening-hours", String.class).get()).isEqualTo("hours");
         }, "CONTACT_NOTIFY_TO=office@example.com", "MAIL_FROM=website@example.com", "REVIEWS_ENABLED=true",
-                "GOOGLE_PLACES_API_KEY=places-key", "GOOGLE_PLACE_ID=place-id", "GOOGLE_MAPS_EMBED_API_KEY=embed-key",
+                "REVIEWS_SAMPLE_DATA=true", "GOOGLE_PLACES_API_KEY=places-key", "GOOGLE_PLACE_ID=place-id", "GOOGLE_MAPS_EMBED_API_KEY=embed-key",
                 "OFFICE_PHONE=+90 232 000 00 00", "OFFICE_MAP_QUERY=map query", "OFFICE_OPENING_HOURS=hours");
     }
 

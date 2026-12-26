@@ -62,6 +62,8 @@ bff:
       timeout: ${GOOGLE_PLACES_TIMEOUT_MS:3000}
       # WHY: stays false until the firm approves showing reviews (Avukatlık Kanunu m.55).
       reviews-enabled: ${REVIEWS_ENABLED:false}
+      # WHY: made-up reviews for a local demo; the BFF refuses to start when both flags are true.
+      reviews-sample-data: ${REVIEWS_SAMPLE_DATA:false}
       cache-ttl: ${REVIEWS_CACHE_TTL:PT30M}
     maps-embed:
       api-key: ${GOOGLE_MAPS_EMBED_API_KEY:}

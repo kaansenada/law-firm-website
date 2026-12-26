@@ -1,4 +1,4 @@
-/* WHY: global on purpose; the ContactForm React island and several pages use these classes, so Astro scoping cannot reach them. */
+/* WHY: global on purpose; the React islands and several pages use these classes, so Astro scoping cannot reach them. */
 
 .notice {
   border-left: 4px solid var(--color-accent);
@@ -20,6 +20,71 @@
 .phone-link {
   padding-block: var(--space-3);
   white-space: nowrap;
+}
+
+.more-link {
+  display: inline-block;
+  min-height: var(--tap-target);
+  line-height: var(--tap-target);
+  font-weight: 600;
+}
+
+.home-section__head h2 {
+  margin-top: 0;
+  font-size: var(--text-2xl);
+}
+
+.home-section__head p {
+  margin-bottom: var(--space-2);
+  color: var(--color-muted);
+}
+
+.entry-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--color-accent);
+}
+
+.entry-list__item {
+  padding-block: var(--space-4);
+}
+
+.entry-list__item + .entry-list__item {
+  border-top: 1px solid var(--color-border);
+}
+
+.entry-list__title {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.entry-list__title a {
+  display: inline-block;
+  padding-block: var(--space-2);
+  text-decoration-color: var(--color-accent);
+  text-decoration-thickness: 1px;
+}
+
+.entry-list__meta {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--color-accent-text);
+}
+
+.entry-list__text {
+  margin: 0;
+  max-width: var(--reading-width);
+  color: var(--color-muted);
+}
+
+.reviews {
+  margin-top: var(--space-12);
+}
+
+.reviews__text {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
 }
 
 .button {
@@ -170,5 +235,13 @@ textarea.form__input {
 @media (min-width: 48rem) {
   .button {
     width: auto;
+  }
+}
+
+@media (min-width: 64rem) {
+  .home-section {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: var(--space-12);
   }
 }

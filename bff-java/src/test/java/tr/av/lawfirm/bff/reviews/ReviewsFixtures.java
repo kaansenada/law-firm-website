@@ -30,7 +30,11 @@ final class ReviewsFixtures {
     }
 
     private static GooglePlacesProperties withTimeout(boolean enabled, String apiKey, String placeId, Duration timeout) {
-        return new GooglePlacesProperties(apiKey, placeId, "tr", timeout, enabled, Duration.ofMinutes(30));
+        return new GooglePlacesProperties(apiKey, placeId, "tr", timeout, enabled, false, Duration.ofMinutes(30));
+    }
+
+    static GooglePlacesProperties sampleData() {
+        return new GooglePlacesProperties(null, null, "tr", GENEROUS_TIMEOUT, false, true, Duration.ofMinutes(30));
     }
 
     static PlaceDetails.GoogleReview review(int n) {

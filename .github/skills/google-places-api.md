@@ -39,6 +39,8 @@ Drop reviews with empty text. Keep Google's order.
 ## Feature flag
 If `REVIEWS_ENABLED=false`, return `{ "status": "UNAVAILABLE", "reviews": [] }` **without calling
 Google**. It stays `false` until the firm approves showing reviews (`legal-content-tone.md`).
+Exception: `REVIEWS_SAMPLE_DATA=true` (local demo only) returns `OK` with made-up samples, also without calling
+Google. The BFF refuses to start when both flags are true.
 
 ## Failure handling
 - Read timeout `GOOGLE_PLACES_TIMEOUT_MS` (default 3000 ms).
@@ -54,5 +56,7 @@ Google**. It stays `false` until the firm approves showing reviews (`legal-conte
 
 ## Attribution (required on screen)
 - Each author name links to `authorUri`, and the photo is shown as provided.
+  The local demo leaves photos out by decision (`docs/superpowers/specs/2026-12-26-reviews-section-design.md`);
+  revisit this before showing real reviews on a published site.
 - A "Google" attribution next to the reviews section.
 - A link to all reviews on Google Maps (`googleMapsUri`).

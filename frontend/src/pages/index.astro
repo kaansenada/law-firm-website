@@ -4,6 +4,7 @@ import ArticleList from '../components/ArticleList.astro';
 import ContactPrompt from '../components/ContactPrompt.astro';
 import LegalServiceJsonLd from '../components/LegalServiceJsonLd.astro';
 import PracticeAreaList from '../components/PracticeAreaList.astro';
+import Reviews from '../components/islands/Reviews';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { newestFirst } from '../lib/content/articles';
 import { inDisplayOrder } from '../lib/content/practiceAreas';
@@ -11,6 +12,8 @@ import { loadSiteName } from '../lib/office';
 
 const siteName = await loadSiteName();
 const LATEST_ARTICLE_COUNT = 3;
+// WHY: starts the request before the section scrolls into view, so its content shifts the page less.
+const REVIEWS_ROOT_MARGIN = '400px 0px';
 
 const areas = inDisplayOrder(await getCollection('practiceAreas'));
 const latestArticles = newestFirst(await getCollection('articles')).slice(0, LATEST_ARTICLE_COUNT);
@@ -26,7 +29,7 @@ const latestArticles = newestFirst(await getCollection('articles')).slice(0, LAT
     <h1 class="hero__title">{siteName}</h1>
     <div class="hero__intro">
       <p class="lead">İzmir'de sigorta, kira, yabancılar ve ceza hukuku alanlarında çalışan bir hukuk bürosu.</p>
-      <p class="hero__contact"><a href="/iletisim">İletişim</a></p>
+      <p class="hero__contact"><a class="more-link" href="/iletisim">İletişim</a></p>
     </div>
   </div>
 
@@ -59,6 +62,8 @@ const latestArticles = newestFirst(await getCollection('articles')).slice(0, LAT
     <ArticleList articles={latestArticles} headingLevel={3} />
   </section>
 
+  <Reviews client:visible={{ rootMargin: REVIEWS_ROOT_MARGIN }} />
+
   <ContactPrompt />
 </BaseLayout>
 
@@ -88,22 +93,9 @@ const latestArticles = newestFirst(await getCollection('articles')).slice(0, LAT
     margin: 0;
   }
 
-  .hero__contact a,
-  .more-link {
-    display: inline-block;
-    min-height: var(--tap-target);
-    line-height: var(--tap-target);
-    font-weight: 600;
-  }
-
-  .home-section__head h2 {
-    margin-top: 0;
+  /* WHY: the other home headings are this size; on article pages the smaller default matches the text. */
+  :global(.contact-prompt h2) {
     font-size: var(--text-2xl);
-  }
-
-  .home-section__head p {
-    margin-bottom: var(--space-2);
-    color: var(--color-muted);
   }
 
   .about-band {
@@ -150,7 +142,6 @@ const latestArticles = newestFirst(await getCollection('articles')).slice(0, LAT
 
   @media (min-width: 64rem) {
     .hero,
-    .home-section,
     .about-band {
       display: grid;
       gap: var(--space-12);
@@ -169,7 +160,6 @@ const latestArticles = newestFirst(await getCollection('articles')).slice(0, LAT
       padding-left: var(--space-6);
     }
 
-    .home-section,
     .about-band {
       grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
     }

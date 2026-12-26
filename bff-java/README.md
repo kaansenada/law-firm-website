@@ -43,6 +43,8 @@ Configuration: every environment variable in the root `README.md` maps to a prop
   different keys.
 - **`REVIEWS_ENABLED`:** keep it `false` until the firm approves showing reviews (Avukatlık Kanunu
   m.55 / TBB rules).
+- **`REVIEWS_SAMPLE_DATA`:** `true` serves made-up reviews for a local demo, with no key or place ID (default
+  `false`). It cannot be combined with `REVIEWS_ENABLED=true`: the BFF refuses to start.
 - **`REVIEWS_CACHE_TTL`:** an ISO-8601 duration. Check the current Google Maps Platform caching terms
   before you change it.
 - **`OFFICE_PHONE`:** digits, spaces, `+`, `( )` and `-` only.
@@ -131,7 +133,7 @@ Set `CONTACT_RETENTION_DAYS` in `.env`, then change the index yourself (here 180
 - `BffApplicationSmokeTest`, `MongoSetupTest` and `ContactPersistenceTest` (`@Tag("mongo")`) start MongoDB 8 with
   Testcontainers and run the real `init.js`. Without Docker they **fail**, so a skipped test cannot look like a pass.
   To leave them out on purpose: `./mvnw verify -DexcludedGroups=mongo`. Every other test runs without Docker.
-- `ContactContractTest`, `OfficeContractTest` and `ReviewsContractTest` validate every request and response against `../contracts/openapi.yaml`
+- `ContactContractTest`, `OfficeContractTest`, `ReviewsContractTest` and `ReviewsSampleDataContractTest` validate every request and response against `../contracts/openapi.yaml`
   with swagger-request-validator (`com.atlassian.oai:openapi-request-validator-core`, its 3.x name).
 - `PlacesClientTest` runs the Places client against a local WireMock stub. No test calls Google.
 
@@ -237,13 +239,14 @@ Always **200** with a `ReviewsResponse`. Every field is always present.
 
 | Situation | Response | Google called? |
 |---|---|---|
+| `REVIEWS_SAMPLE_DATA=true` (local demo only) | `status: OK` with 5 fixed sample reviews; every link, photo and `publishTime` is `null` | no |
 | `REVIEWS_ENABLED=false` (**the default; stays false until the firm approves**) | `{status: UNAVAILABLE, reviews: []}`, other fields `null` | no |
 | `GOOGLE_PLACES_API_KEY` or `GOOGLE_PLACE_ID` blank | the same `UNAVAILABLE` | no |
 | Google answers | `status: OK`, rating, count, Maps link, up to 5 reviews | once per cache TTL |
 | Timeout, HTTP error, unreadable body, mapping error | the same `UNAVAILABLE` | yes (then cached 1 min) |
 
 - **Startup check:** `REVIEWS_ENABLED=true` with a blank key or place ID stops the BFF at startup
-  (the service also guards it). `GOOGLE_PLACE_ID` must match `[A-Za-z0-9_-]{10,300}`, because it goes
+  (the service also guards it), and so does `REVIEWS_ENABLED=true` together with `REVIEWS_SAMPLE_DATA=true`. `GOOGLE_PLACE_ID` must match `[A-Za-z0-9_-]{10,300}`, because it goes
   into the URL path. The firm's real Place ID is not known yet, so it is blank in `.env.example`.
 - **Request:** `GET https://places.googleapis.com/v1/places/{GOOGLE_PLACE_ID}?languageCode={GOOGLE_PLACES_LANGUAGE}`.
   The key goes in the `X-Goog-Api-Key` header (never in the URL), with
@@ -259,6 +262,6 @@ Always **200** with a `ReviewsResponse`. Every field is always present.
   (`PT30M`); a failure is kept for 1 minute (or the TTL, if shorter), so an outage does not send every
   visit to Google. Concurrent requests share one Google call. Reviews are **never** written to MongoDB.
   There is no "serve the last good value after the TTL" fallback, so nothing is kept longer than the TTL.
-- **Logs:** `reviews.disabled` / `reviews.not_configured` once at startup, `places.fetch_ok reviews=<count>`,
+- **Logs:** `reviews.sample_data` / `reviews.disabled` / `reviews.not_configured` once at startup, `places.fetch_ok reviews=<count>`,
   and `places.fetch_failed reason=<TIMEOUT|HTTP_ERROR|IO_ERROR|INVALID_RESPONSE|UNEXPECTED> status=<code|->`.
   Never review text, author names, Google's error body or the key.

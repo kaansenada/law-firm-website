@@ -11,6 +11,7 @@ export type ReviewsResponse = components['schemas']['ReviewsResponse'];
 
 const DEFAULT_BASE_URL = '/api/v1';
 export const CONTACT_TIMEOUT_MS = 15_000;
+export const REVIEWS_TIMEOUT_MS = 10_000;
 
 export function apiBaseUrl(): string {
   return checkedBffBaseUrl(import.meta.env.PUBLIC_BFF_BASE_URL) || DEFAULT_BASE_URL;
@@ -93,6 +94,6 @@ export function getOffice(baseUrl: string = apiBaseUrl(), signal?: AbortSignal):
   return getJson<Office>('getOffice', '/office', baseUrl, signal);
 }
 
-export function getReviews(baseUrl: string = apiBaseUrl()): Promise<ReviewsResponse> {
-  return getJson<ReviewsResponse>('getReviews', '/reviews', baseUrl);
+export function getReviews(): Promise<ReviewsResponse> {
+  return getJson<ReviewsResponse>('getReviews', '/reviews', apiBaseUrl(), AbortSignal.timeout(REVIEWS_TIMEOUT_MS));
 }

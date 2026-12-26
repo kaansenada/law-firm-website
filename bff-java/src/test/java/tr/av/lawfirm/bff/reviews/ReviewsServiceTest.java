@@ -53,6 +53,16 @@ class ReviewsServiceTest {
     }
 
     @Test
+    void sampleDataAnswersOkWithoutCallingGoogleAndWarnsAtStartup(CapturedOutput output) {
+        ReviewsResponse response = service(ReviewsFixtures.sampleData()).reviews();
+
+        assertThat(response.status()).isEqualTo(ReviewsResponse.Status.OK);
+        assertThat(response.reviews()).isNotEmpty();
+        verifyNoInteractions(client);
+        assertThat(output).containsPattern("WARN.*reviews\\.sample_data").doesNotContain("reviews.disabled");
+    }
+
+    @Test
     void missingKeyOrPlaceIdAnswersUnavailableWithoutCallingGoogle(CapturedOutput output) {
         assertThat(service(ReviewsFixtures.properties(true, null, ReviewsFixtures.PLACE_ID)).reviews())
                 .isEqualTo(ReviewsResponse.unavailable());

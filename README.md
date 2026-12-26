@@ -78,6 +78,7 @@ Copy `infra/compose/.env.example` to `infra/compose/.env` and fill it in. Never 
 | `GOOGLE_PLACES_LANGUAGE` (`tr`) | BFF | no |
 | `GOOGLE_PLACES_TIMEOUT_MS` (`3000`) | BFF | no |
 | `REVIEWS_ENABLED` (`false` until the firm approves) | BFF | no |
+| `REVIEWS_SAMPLE_DATA` (`false`; local demo only) | BFF | no |
 | `REVIEWS_CACHE_TTL` (`PT30M`) | BFF | no |
 | `GOOGLE_MAPS_EMBED_API_KEY` | BFF → `embedUrl` | public, referrer-restricted |
 | `MONGODB_URI` | BFF | yes |

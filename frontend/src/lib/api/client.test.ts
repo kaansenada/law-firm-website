@@ -1,5 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, CONTACT_TIMEOUT_MS, createContactRequest, getOffice, type ContactRequest } from './client';
+import {
+  ApiError,
+  CONTACT_TIMEOUT_MS,
+  REVIEWS_TIMEOUT_MS,
+  createContactRequest,
+  getOffice,
+  getReviews,
+  type ContactRequest,
+} from './client';
 
 const REQUEST: ContactRequest = {
   fullName: 'Deneme Kişi',
@@ -114,5 +122,18 @@ describe('getOffice', () => {
       'http://localhost:8080/api/v1/office',
       expect.objectContaining({ signal: controller.signal }),
     );
+  });
+});
+
+describe('getReviews', () => {
+  it('stops waiting for the BFF after the timeout', async () => {
+    const signal = AbortSignal.abort();
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(signal);
+    const fetchMock = respondWith(200, {});
+
+    await getReviews();
+
+    expect(timeout).toHaveBeenCalledWith(REVIEWS_TIMEOUT_MS);
+    expect(fetchMock).toHaveBeenCalledWith('/api/v1/reviews', expect.objectContaining({ signal }));
   });
 });

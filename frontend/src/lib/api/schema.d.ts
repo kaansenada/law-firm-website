@@ -35,6 +35,8 @@ export interface paths {
          *     off (it stays off until the firm approves showing reviews), when Google is not configured,
          *     or when Google fails or times out. The reason is deliberately not exposed: the frontend
          *     hides the reviews section in every UNAVAILABLE case.
+         *     For a local demo, the BFF can be configured to answer OK with made-up sample reviews instead
+         *     of calling Google.
          */
         get: operations["getReviews"];
         put?: never;
