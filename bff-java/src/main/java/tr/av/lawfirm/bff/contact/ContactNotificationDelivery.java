@@ -5,6 +5,8 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.concurrent.Executor;
 import java.util.concurrent.RejectedExecutionException;
+import org.eclipse.angus.mail.smtp.SMTPAddressFailedException;
+import org.eclipse.angus.mail.smtp.SMTPSendFailedException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -20,6 +22,9 @@ public class ContactNotificationDelivery {
 
     // WHY: a send can take over a minute, so a later start could still be running when the scheduled retry takes over.
     static final Duration MAX_QUEUE_WAIT = Duration.ofSeconds(30);
+
+    // WHY: Angus Mail reports a cleanly closed connection with this return code instead of an IOException.
+    private static final int NO_SMTP_REPLY = -1;
 
     enum Outcome { DONE, RETRY_LATER, SERVER_UNAVAILABLE }
 
@@ -75,6 +80,15 @@ public class ContactNotificationDelivery {
     private static boolean isServerFailure(RuntimeException ex) {
         return ex instanceof MailAuthenticationException
                 || (ex instanceof MailSendException
-                        && (ex.getCause() != null || ExceptionTypes.contains(ex, IOException.class)));
+                        && (ex.getCause() != null || ExceptionTypes.contains(ex, ContactNotificationDelivery::isLostConnection)));
+    }
+
+    private static boolean isLostConnection(Throwable failure) {
+        return switch (failure) {
+            case IOException io -> true;
+            case SMTPSendFailedException rejected -> rejected.getReturnCode() == NO_SMTP_REPLY;
+            case SMTPAddressFailedException rejected -> rejected.getReturnCode() == NO_SMTP_REPLY;
+            default -> false;
+        };
     }
 }

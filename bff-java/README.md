@@ -49,7 +49,8 @@ Configuration: every environment variable in the root `README.md` maps to a prop
   before you change it.
 - **`OFFICE_PHONE`:** digits, spaces, `+`, `( )` and `-` only.
 - **`OFFICE_MAP_QUERY`:** the example is a fictional address. Replace it with `GOOGLE_PLACE_ID` once
-  the firm's own Google listing is known.
+  the firm's own Google listing is known. Do not repeat `OFFICE_NAME` in it, because the keyless map already puts the
+  name in front.
 - **`OFFICE_OPENING_HOURS`:** commas are allowed inside a line, for example
   `Pazartesi–Cuma: 09:00–18:00;Cumartesi–Pazar: Kapalı`.
 - **`CONTACT_RATE_LIMIT`:** format `<requests>/<amount><s|m|h|d>`.
@@ -61,9 +62,9 @@ Configuration: every environment variable in the root `README.md` maps to a prop
   credentials.
 - **`MAIL_STARTTLS_REQUIRED`:** default `true`: the BFF refuses to send over a connection that the server does not
   upgrade with STARTTLS (use the provider's STARTTLS port, usually 587; implicit TLS on 465 is not supported).
-  Mailpit has no TLS, so `compose.yaml` sets it to `false` unless `.env` says otherwise. For a real SMTP server
-  set it to `true` in `.env`. For a BFF started with `./mvnw` against Mailpit, set it
-  for that one command (Git Bash): `MAIL_STARTTLS_REQUIRED=false ./mvnw spring-boot:run`.
+  Mailpit has no TLS, so `compose.yaml` sets it to `false` unless `infra/compose/.env` says otherwise, whatever
+  `MAIL_HOST` is: a real SMTP server used through compose needs `MAIL_STARTTLS_REQUIRED=true` there.
+  For a BFF started with `./mvnw` against Mailpit, set it for that one command (Git Bash): `MAIL_STARTTLS_REQUIRED=false ./mvnw spring-boot:run`.
 - **Health:** the mail health indicator is off, so an SMTP outage does not mark the BFF `DOWN`
   (the contact request is stored first).
 - **Mailpit:** local only. Never enable the `mail` profile on a server, because the inbox has no

@@ -1,6 +1,7 @@
 package tr.av.lawfirm.bff.common;
 
 import java.util.Objects;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.springframework.mail.MailSendException;
@@ -20,8 +21,8 @@ public final class ExceptionTypes {
                 .collect(Collectors.joining("<-"));
     }
 
-    public static boolean contains(Throwable exception, Class<? extends Throwable> type) {
-        return links(exception).anyMatch(type::isInstance);
+    public static boolean contains(Throwable exception, Predicate<Throwable> condition) {
+        return links(exception).anyMatch(condition);
     }
 
     private static Stream<Throwable> links(Throwable exception) {

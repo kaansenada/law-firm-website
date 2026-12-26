@@ -7,6 +7,7 @@ info:
     The frontend may call only these endpoints.
 servers:
   - url: /api/v1
+security: []
 
 paths:
   /contact-requests:

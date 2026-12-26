@@ -7,7 +7,7 @@ command_json="$(printf '%s' "$input" | grep -oE '"command"[[:space:]]*:[[:space:
 # WHY: the input is JSON, so escapes are undone first; line continuations become spaces and newlines become separators.
 command_text="$(printf '%s' "${command_json:-$input}" | sed -E 's/(\\\\|`)(\\r)?\\n/ /g; s/\\\\/\//g; s/(\\r)?\\n/ ; /g; s/\\t/ /g; s/\\"/"/g')"
 
-# WHY: a known limit: aliases and quotes nested inside $(...) are not recognised; this catches mistakes, not evasion.
+# WHY: known limits: aliases and quotes nested inside $(...) are missed, and text that only mentions a push is blocked; this catches mistakes, not evasion.
 value="(\"[^\"]*\"|'[^']*'|\\$\([^)]*\)|[^[:space:];|&\"'])+"
 redirect="[0-9]*[<>]+&?[[:space:]]*$value"
 option="($redirect|-[Cc][[:space:]]+$value|--(git-dir|work-tree|namespace|exec-path|config-env|attr-source)[[:space:]]+$value|-[^[:space:];|&\"']*$value?)"
