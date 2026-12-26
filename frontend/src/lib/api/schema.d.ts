@@ -180,6 +180,34 @@ export interface components {
             directionsUrl: string;
             /** @description Display lines in Turkish, in order. May be empty. */
             openingHours: string[];
+            /**
+             * @description The same hours as `openingHours`, for structured data. Closed days are left out.
+             *     Empty when no hours are configured.
+             */
+            openingPeriods: components["schemas"]["OpeningPeriod"][];
+            /** @description Always present; null when not configured. Set or null together with `longitude`. */
+            latitude: number | null;
+            /** @description Always present; null when not configured. Set or null together with `latitude`. */
+            longitude: number | null;
+        };
+        OpeningPeriod: {
+            /**
+             * @example [
+             *       "MONDAY",
+             *       "TUESDAY"
+             *     ]
+             */
+            days: ("MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY")[];
+            /**
+             * @description Local time in Turkey, `HH:mm`.
+             * @example 09:00
+             */
+            opens: string;
+            /**
+             * @description Local time in Turkey, `HH:mm`; always later than `opens`.
+             * @example 18:00
+             */
+            closes: string;
         };
     };
     responses: {
@@ -327,7 +355,33 @@ export interface operations {
                      *       "phone": "+90 232 000 00 00",
                      *       "embedUrl": "https://www.google.com/maps/embed/v1/place?key=EMBED_KEY&q=%C3%96rnek%20Mah.%20%C3%96rnek%20Sok.%20No%3A1%2C%2035000%20%C4%B0zmir&language=tr",
                      *       "directionsUrl": "https://www.google.com/maps/dir/?api=1&destination=%C3%96rnek%20Mah.%20%C3%96rnek%20Sok.%20No%3A1%20Kat%3A2%2C%2035000%20%C4%B0zmir",
-                     *       "openingHours": []
+                     *       "openingHours": [
+                     *         "Pazartesi–Cuma: 09:00–18:00",
+                     *         "Cumartesi: 10:00–13:00",
+                     *         "Pazar: Kapalı"
+                     *       ],
+                     *       "openingPeriods": [
+                     *         {
+                     *           "days": [
+                     *             "MONDAY",
+                     *             "TUESDAY",
+                     *             "WEDNESDAY",
+                     *             "THURSDAY",
+                     *             "FRIDAY"
+                     *           ],
+                     *           "opens": "09:00",
+                     *           "closes": "18:00"
+                     *         },
+                     *         {
+                     *           "days": [
+                     *             "SATURDAY"
+                     *           ],
+                     *           "opens": "10:00",
+                     *           "closes": "13:00"
+                     *         }
+                     *       ],
+                     *       "latitude": 38.42,
+                     *       "longitude": 27.14
                      *     }
                      */
                     "application/json": components["schemas"]["Office"];

@@ -52,7 +52,7 @@ export async function createContactRequest(request: ContactRequest): Promise<Con
       signal: timeout,
     });
   } catch {
-    // WHY: after a timeout the BFF may already have stored the message, so the visitor must not be told that it failed.
+    // WHY: after a timeout or a lost connection the BFF may already have stored the message, so the visitor must not be told that it failed.
     return { kind: timeout.aborted ? 'timedOut' : 'networkError' };
   }
 

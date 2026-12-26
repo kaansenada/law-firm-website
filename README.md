@@ -74,7 +74,8 @@ Copy `infra/compose/.env.example` to `infra/compose/.env` and fill it in. Never 
 | `GOOGLE_PLACE_ID` (reviews, and the office map and directions) | BFF | no |
 | `OFFICE_NAME`, `OFFICE_ADDRESS` (required: the BFF won't start without them) | BFF | no |
 | `OFFICE_PHONE`, `OFFICE_MAP_QUERY` | BFF | no |
-| `OFFICE_OPENING_HOURS` (lines separated by `;`) | BFF | no |
+| `OFFICE_OPENING_HOURS` (for example `Mo-Fr 09:00-18:00;Sa 10:00-13:00;Su closed`) | BFF | no |
+| `OFFICE_LATITUDE`, `OFFICE_LONGITUDE` (set both or neither) | BFF | no |
 | `GOOGLE_PLACES_LANGUAGE` (`tr`) | BFF | no |
 | `GOOGLE_PLACES_TIMEOUT_MS` (`3000`) | BFF | no |
 | `REVIEWS_ENABLED` (`false` until the firm approves) | BFF | no |

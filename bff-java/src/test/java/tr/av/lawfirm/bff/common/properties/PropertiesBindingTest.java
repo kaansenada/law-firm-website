@@ -52,7 +52,9 @@ class PropertiesBindingTest {
         assertThat(office.phone()).as("blank optional values become null").isNull();
         assertThat(office.placeId()).isNull();
         assertThat(office.mapQuery()).isNull();
-        assertThat(office.openingHours()).isEmpty();
+        assertThat(office.openingHoursEntries()).isEmpty();
+        assertThat(office.latitude()).isNull();
+        assertThat(office.longitude()).isNull();
     }
 
     @Test
@@ -142,6 +144,37 @@ class PropertiesBindingTest {
         void officeNameAndAddressAreRequired() {
             runner.withPropertyValues("bff.office.name= ").run(context -> assertThat(context).hasFailed());
             runner.withPropertyValues("bff.office.address=").run(context -> assertThat(context).hasFailed());
+        }
+
+        @Test
+        void aBadOpeningHoursEntryStopsStartupAndIsNamed() {
+            runner.withPropertyValues("bff.office.opening-hours=Mo-Fr 09:00-18:00;Sa 13:00-10:00")
+                    .run(context -> assertThat(context).getFailure().rootCause()
+                            .hasMessageContaining("OFFICE_OPENING_HOURS").hasMessageContaining("'Sa 13:00-10:00'"));
+        }
+
+        @Test
+        void officeCoordinatesMustBeSetTogether() {
+            runner.withPropertyValues("bff.office.latitude=38.42")
+                    .run(context -> assertThat(context).getFailure().rootCause()
+                            .hasMessageContaining("OFFICE_LATITUDE and OFFICE_LONGITUDE must be set together"));
+            runner.withPropertyValues("bff.office.latitude=", "bff.office.longitude=27.14")
+                    .run(context -> assertThat(context).getFailure().rootCause()
+                            .hasMessageContaining("OFFICE_LATITUDE and OFFICE_LONGITUDE must be set together"));
+        }
+
+        @Test
+        void officeCoordinatesMustBeInRange() {
+            runner.withPropertyValues("bff.office.latitude=90.1", "bff.office.longitude=27.14")
+                    .run(context -> assertThat(context).getFailure().rootCause()
+                            .hasMessageContaining("OFFICE_LATITUDE must be between -90 and 90"));
+            runner.withPropertyValues("bff.office.latitude=38.42", "bff.office.longitude=-180.1")
+                    .run(context -> assertThat(context).getFailure().rootCause()
+                            .hasMessageContaining("OFFICE_LONGITUDE must be between -180 and 180"));
+            runner.withPropertyValues("bff.office.latitude=NaN", "bff.office.longitude=27.14")
+                    .run(context -> assertThat(context).hasFailed());
+            runner.withPropertyValues("bff.office.latitude=-90", "bff.office.longitude=180")
+                    .run(context -> assertThat(context).hasNotFailed());
         }
 
         @Test

@@ -74,6 +74,8 @@ bff:
     place-id: ${GOOGLE_PLACE_ID:}
     map-query: ${OFFICE_MAP_QUERY:}
     opening-hours: ${OFFICE_OPENING_HOURS:}
+    latitude: ${OFFICE_LATITUDE:}
+    longitude: ${OFFICE_LONGITUDE:}
   privacy:
     current-notice-version: ${PRIVACY_NOTICE_CURRENT_VERSION:2026-12}
   contact:

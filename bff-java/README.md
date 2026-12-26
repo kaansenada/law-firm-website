@@ -51,8 +51,10 @@ Configuration: every environment variable in the root `README.md` maps to a prop
 - **`OFFICE_MAP_QUERY`:** the example is a fictional address. Replace it with `GOOGLE_PLACE_ID` once
   the firm's own Google listing is known. Do not repeat `OFFICE_NAME` in it, because the keyless map already puts the
   name in front.
-- **`OFFICE_OPENING_HOURS`:** commas are allowed inside a line, for example
-  `Pazartesi–Cuma: 09:00–18:00;Cumartesi–Pazar: Kapalı`.
+- **`OFFICE_OPENING_HOURS`:** entries separated by `;`, for example `Mo-Fr 09:00-18:00;Sa 10:00-13:00;Su closed`.
+  Days are `Mo Tu We Th Fr Sa Su` (one day or a range), times are `HH:mm`, and each day may appear only once.
+  A bad entry stops startup and is named in the message.
+- **`OFFICE_LATITUDE`, `OFFICE_LONGITUDE`:** decimal degrees with a dot. Set both or neither.
 - **`CONTACT_RATE_LIMIT`:** format `<requests>/<amount><s|m|h|d>`.
 - **`TRUSTED_PROXIES`:** a value without `/` is read by Tomcat as a regex, so always use CIDR. Do not
   use a whole Docker network (for example `172.16.0.0/12`) while the BFF port is published, because
@@ -218,8 +220,10 @@ Compose turns STARTTLS off for it (`MAIL_STARTTLS_REQUIRED`).
 
 - **Source:** static configuration (`bff.office.*`, validated at startup), not Google Places.
   `OFFICE_NAME` and `OFFICE_ADDRESS` are required; `OFFICE_PHONE`, `GOOGLE_PLACE_ID`,
-  `OFFICE_MAP_QUERY` and `OFFICE_OPENING_HOURS` (lines separated by `;`) are optional.
-  A blank phone is sent as `"phone": null`. The response is built once at startup.
+  `OFFICE_MAP_QUERY`, `OFFICE_OPENING_HOURS`, `OFFICE_LATITUDE` and `OFFICE_LONGITUDE` are optional.
+  A blank phone is sent as `"phone": null`, and so are missing coordinates. The response is built once at startup.
+- **Hours:** the Turkish `openingHours` lines and the machine-readable `openingPeriods` (open days only) both come
+  from `OFFICE_OPENING_HOURS`. Without it both are empty.
 - **`embedUrl`:** `https://www.google.com/maps/embed/v1/place?key=…&q=…&language=tr`, with only the
   Maps Embed key (`GOOGLE_MAPS_EMBED_API_KEY`), never the Places key. `q` is `place_id:<GOOGLE_PLACE_ID>`
   when set, otherwise `OFFICE_MAP_QUERY`, otherwise the address.

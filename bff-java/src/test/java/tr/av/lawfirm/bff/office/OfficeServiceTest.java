@@ -1,5 +1,10 @@
 package tr.av.lawfirm.bff.office;
 
+import static java.time.DayOfWeek.FRIDAY;
+import static java.time.DayOfWeek.MONDAY;
+import static java.time.DayOfWeek.THURSDAY;
+import static java.time.DayOfWeek.TUESDAY;
+import static java.time.DayOfWeek.WEDNESDAY;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
@@ -19,7 +24,7 @@ class OfficeServiceTest {
 
     static OfficeProperties properties(String phone, String placeId, String mapQuery) {
         return new OfficeProperties("Örnek Hukuk Bürosu", ADDRESS, phone, placeId, mapQuery,
-                List.of("Pazartesi–Cuma: 09:00–18:00", "Cumartesi–Pazar: Kapalı"));
+                "Mo-Fr 09:00-18:00;Sa-Su closed", 38.42, 27.14);
     }
 
     @Test
@@ -31,6 +36,10 @@ class OfficeServiceTest {
         assertThat(office.address()).isEqualTo(ADDRESS);
         assertThat(office.phone()).isEqualTo("+90 212 000 00 00");
         assertThat(office.openingHours()).containsExactly("Pazartesi–Cuma: 09:00–18:00", "Cumartesi–Pazar: Kapalı");
+        assertThat(office.openingPeriods()).as("closed days are left out").containsExactly(new OpeningPeriod(
+                List.of(MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY), "09:00", "18:00"));
+        assertThat(office.latitude()).isEqualTo(38.42);
+        assertThat(office.longitude()).isEqualTo(27.14);
         assertThat(office.embedUrl()).isEqualTo("https://www.google.com/maps/embed/v1/place?key=" + EMBED_KEY
                 + "&q=place_id%3A" + PLACE_ID + "&language=tr");
         assertThat(office.directionsUrl()).isEqualTo("https://www.google.com/maps/dir/?api=1&destination="

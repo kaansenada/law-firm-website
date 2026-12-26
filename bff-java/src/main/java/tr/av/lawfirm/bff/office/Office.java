@@ -8,9 +8,13 @@ public record Office(
         String phone,
         String embedUrl,
         String directionsUrl,
-        List<String> openingHours) {
+        List<String> openingHours,
+        List<OpeningPeriod> openingPeriods,
+        Double latitude,
+        Double longitude) {
 
     public Office {
         openingHours = List.copyOf(openingHours);
+        openingPeriods = List.copyOf(openingPeriods);
     }
 }

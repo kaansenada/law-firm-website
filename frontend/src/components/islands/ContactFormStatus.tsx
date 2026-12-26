@@ -9,6 +9,7 @@ export type Status =
   | { kind: 'outdatedNotice' }
   | { kind: 'rateLimited'; retryAfterSeconds: number | null }
   | { kind: 'timedOut' }
+  | { kind: 'networkError' }
   | { kind: 'failed' };
 
 const STATUS_CLASS: Record<Status['kind'], string> = {
@@ -19,6 +20,7 @@ const STATUS_CLASS: Record<Status['kind'], string> = {
   outdatedNotice: 'status status--info',
   rateLimited: 'status status--info',
   timedOut: 'status status--info',
+  networkError: 'status status--info',
   failed: 'status status--error',
 };
 
@@ -62,6 +64,13 @@ function StatusMessage({ status, errorCount }: { status: Status; errorCount: num
         <p>
           Gönderimin sonucu doğrulanamadı. Mesajınız bize ulaşmış olabilir, hemen yeniden göndermeniz gerekmez. Size dönüş
           yapılmazsa mesajınızı daha sonra yeniden gönderebilirsiniz. Yazdığınız bilgiler bu sayfada korunmaktadır.
+        </p>
+      );
+    case 'networkError':
+      return (
+        <p>
+          Bağlantı kesildi ve gönderimin sonucu doğrulanamadı. Mesajınız bize ulaşmamış olabilir. Lütfen internet
+          bağlantınızı kontrol edip mesajınızı yeniden gönderiniz. Yazdığınız bilgiler bu sayfada korunmaktadır.
         </p>
       );
     case 'failed':

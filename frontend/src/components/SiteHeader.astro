@@ -14,7 +14,10 @@ function ariaCurrent(href: string): 'page' | 'true' | undefined {
 <header class="site-header">
   <div class="container site-header__inner">
     <a class="site-header__brand" href="/">{siteName}</a>
-    <nav aria-label="Ana menü">
+    <nav class="site-header__nav" aria-label="Ana menü">
+      <details class="nav-toggle">
+        <summary>Menü</summary>
+      </details>
       <ul class="site-nav">
         {
           NAV_ITEMS.map((item) => (
@@ -51,6 +54,10 @@ function ariaCurrent(href: string): 'page' | 'true' | undefined {
     color: var(--color-primary);
   }
 
+  .nav-toggle {
+    display: none;
+  }
+
   .site-nav {
     list-style: none;
     margin: 0;
@@ -79,6 +86,71 @@ function ariaCurrent(href: string): 'page' | 'true' | undefined {
     color: var(--color-primary);
     font-weight: 600;
     border-bottom-color: var(--color-primary);
+  }
+
+  /* WHY: five links need about 460px on one row, so narrower screens get a menu that works without JavaScript. */
+  @media (max-width: 35.99rem) {
+    .site-header__inner {
+      flex-flow: row wrap;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .site-header__brand {
+      flex: 1;
+    }
+
+    /* WHY: lets the button share the brand's row while the opened list takes a full row below, in normal flow. */
+    .site-header__nav {
+      display: contents;
+    }
+
+    .nav-toggle {
+      display: block;
+    }
+
+    .nav-toggle summary {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      min-height: var(--tap-target);
+      padding-inline: var(--space-3);
+      border: 1px solid var(--color-input-border);
+      border-radius: var(--radius);
+      color: var(--color-primary);
+      cursor: pointer;
+      list-style: none;
+    }
+
+    .nav-toggle summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .nav-toggle summary::after {
+      content: '';
+      width: 0.5rem;
+      height: 0.5rem;
+      border: solid currentColor;
+      border-width: 0 2px 2px 0;
+      transform: translateY(-2px) rotate(45deg);
+    }
+
+    .nav-toggle[open] summary::after {
+      transform: translateY(2px) rotate(225deg);
+    }
+
+    .site-nav {
+      flex-basis: 100%;
+      flex-direction: column;
+    }
+
+    .nav-toggle:not([open]) + .site-nav {
+      display: none;
+    }
+
+    .site-nav a {
+      display: block;
+    }
   }
 
   @media (min-width: 48rem) {

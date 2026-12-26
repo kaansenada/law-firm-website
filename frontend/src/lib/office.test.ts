@@ -10,6 +10,9 @@ const OFFICE: Office = {
   embedUrl: 'https://www.google.com/maps/embed/v1/place?q=example',
   directionsUrl: 'https://www.google.com/maps/dir/?api=1&destination=example',
   openingHours: ['Pazartesi: 09:00–18:00'],
+  openingPeriods: [{ days: ['MONDAY'], opens: '09:00', closes: '18:00' }],
+  latitude: 38.42,
+  longitude: 27.14,
 };
 
 const ERROR_BODY_TEXT = 'internal detail that must not be logged';

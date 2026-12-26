@@ -28,7 +28,9 @@ import tr.av.lawfirm.bff.common.properties.OfficeProperties;
         "bff.office.address=Örnek Mah. Örnek Cad. No:1, 34000 Beşiktaş/İstanbul",
         "bff.office.phone=",
         "bff.office.place-id=ChIJexamplePlaceId_123",
-        "bff.office.opening-hours=Pazartesi–Cuma: 09:00–18:00; Cumartesi, Pazar: Kapalı;",
+        "bff.office.opening-hours=Mo-Fr 09:00-18:00; Sa 10:00-13:00; Su closed;",
+        "bff.office.latitude=38.42",
+        "bff.office.longitude=27.14",
         "bff.google.maps-embed.api-key=embed-key-not-real",
         "bff.google.places.api-key=places-key-must-never-leak"})
 class OfficeContractTest {
@@ -47,7 +49,11 @@ class OfficeContractTest {
         assertThat(body)
                 .contains("\"name\":\"Örnek Hukuk Bürosu\"")
                 .contains("\"phone\":null")
-                .contains("\"openingHours\":[\"Pazartesi–Cuma: 09:00–18:00\",\"Cumartesi, Pazar: Kapalı\"]")
+                .contains("\"openingHours\":[\"Pazartesi–Cuma: 09:00–18:00\",\"Cumartesi: 10:00–13:00\",\"Pazar: Kapalı\"]")
+                .contains("\"openingPeriods\":[{\"days\":[\"MONDAY\",\"TUESDAY\",\"WEDNESDAY\",\"THURSDAY\",\"FRIDAY\"],"
+                        + "\"opens\":\"09:00\",\"closes\":\"18:00\"},"
+                        + "{\"days\":[\"SATURDAY\"],\"opens\":\"10:00\",\"closes\":\"13:00\"}]")
+                .contains("\"latitude\":38.42", "\"longitude\":27.14")
                 .contains("key=embed-key-not-real")
                 .doesNotContain("places-key-must-never-leak");
         OpenApiContract.assertGetMatches(OfficeController.PATH, response);

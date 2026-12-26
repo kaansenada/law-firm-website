@@ -69,9 +69,12 @@ class ApplicationYmlPropertiesTest {
             assertThat(binder.bind("bff.office.phone", String.class).get()).isEqualTo("+90 232 000 00 00");
             assertThat(binder.bind("bff.office.map-query", String.class).get()).isEqualTo("map query");
             assertThat(binder.bind("bff.office.opening-hours", String.class).get()).isEqualTo("hours");
+            assertThat(binder.bind("bff.office.latitude", Double.class).get()).isEqualTo(38.42);
+            assertThat(binder.bind("bff.office.longitude", Double.class).get()).isEqualTo(27.14);
         }, "CONTACT_NOTIFY_TO=office@example.com", "MAIL_FROM=website@example.com", "REVIEWS_ENABLED=true",
                 "REVIEWS_SAMPLE_DATA=true", "GOOGLE_PLACES_API_KEY=places-key", "GOOGLE_PLACE_ID=place-id", "GOOGLE_MAPS_EMBED_API_KEY=embed-key",
-                "OFFICE_PHONE=+90 232 000 00 00", "OFFICE_MAP_QUERY=map query", "OFFICE_OPENING_HOURS=hours");
+                "OFFICE_PHONE=+90 232 000 00 00", "OFFICE_MAP_QUERY=map query", "OFFICE_OPENING_HOURS=hours",
+                "OFFICE_LATITUDE=38.42", "OFFICE_LONGITUDE=27.14");
     }
 
     private static void withApplicationYml(Consumer<Binder> assertions, String... environment) {

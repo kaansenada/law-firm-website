@@ -2,12 +2,17 @@ package tr.av.lawfirm.bff.office;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.time.DayOfWeek;
+import java.time.format.TextStyle;
+import java.util.List;
+import java.util.Locale;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import tr.av.lawfirm.bff.common.Texts;
 import tr.av.lawfirm.bff.common.properties.MapsEmbedProperties;
 import tr.av.lawfirm.bff.common.properties.OfficeProperties;
+import tr.av.lawfirm.bff.common.properties.OpeningHoursEntry;
 
 @Service
 public class OfficeService {
@@ -19,6 +24,7 @@ public class OfficeService {
     static final String KEYLESS_EMBED_BASE = "https://www.google.com/maps";
     static final String DIRECTIONS_BASE = "https://www.google.com/maps/dir/";
     static final String LANGUAGE = "tr";
+    private static final Locale TURKISH = Locale.forLanguageTag("tr-TR");
 
     private final Office office;
 
@@ -34,11 +40,31 @@ public class OfficeService {
                 properties.phone(),
                 embedUrl(properties, embedKey),
                 directionsUrl(properties),
-                properties.openingHours());
+                properties.openingHoursEntries().stream().map(OfficeService::displayLine).toList(),
+                openingPeriods(properties.openingHoursEntries()),
+                properties.latitude(),
+                properties.longitude());
     }
 
     public Office office() {
         return office;
+    }
+
+    private static String displayLine(OpeningHoursEntry entry) {
+        List<DayOfWeek> days = entry.days();
+        String dayText = dayName(days.getFirst()) + (days.size() > 1 ? "–" + dayName(days.getLast()) : "");
+        return dayText + ": " + (entry.closed() ? "Kapalı" : entry.opens() + "–" + entry.closes());
+    }
+
+    private static String dayName(DayOfWeek day) {
+        return day.getDisplayName(TextStyle.FULL_STANDALONE, TURKISH);
+    }
+
+    private static List<OpeningPeriod> openingPeriods(List<OpeningHoursEntry> entries) {
+        return entries.stream()
+                .filter(entry -> !entry.closed())
+                .map(entry -> new OpeningPeriod(entry.days(), entry.opens().toString(), entry.closes().toString()))
+                .toList();
     }
 
     static String embedUrl(OfficeProperties properties, String embedKey) {

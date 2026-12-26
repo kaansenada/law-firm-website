@@ -1,5 +1,6 @@
 ---
 import { loadOffice } from '../lib/office';
+import { officeGeoAndHours } from '../lib/jsonLd';
 import JsonLd from './JsonLd.astro';
 
 const office = await loadOffice();
@@ -12,6 +13,7 @@ const structuredData = office && {
   // WHY: the contract gives the address as one display string, so it cannot be split into a PostalAddress here.
   address: office.address,
   ...(office.phone ? { telephone: office.phone } : {}),
+  ...officeGeoAndHours(office),
   url: new URL('/', Astro.site).href,
 };
 ---

@@ -58,8 +58,9 @@ function statusFromResult(result: Exclude<ContactResult, { kind: 'validation' }>
       return { kind: 'rateLimited', retryAfterSeconds: result.retryAfterSeconds };
     case 'timedOut':
       return { kind: 'timedOut' };
-    case 'serverError':
     case 'networkError':
+      return { kind: 'networkError' };
+    case 'serverError':
       return { kind: 'failed' };
   }
 }

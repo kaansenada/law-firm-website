@@ -87,6 +87,35 @@ describe('ContactForm focus and status', () => {
     expect(submitButton().disabled).toBe(false);
   });
 
+  it('says after a lost connection that the result is unknown and asks to resend, keeping the typed values', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('Failed to fetch'))));
+    render(<ContactForm />);
+    fillValidForm();
+
+    submit();
+
+    const status = screen.getByRole('status');
+    await waitFor(() => expect(status.textContent).toContain('sonucu doğrulanamadı'));
+    expect(status.textContent).toContain('Mesajınız bize ulaşmamış olabilir.');
+    expect(status.textContent).toContain('yeniden gönderiniz');
+    expect(status.textContent).not.toContain('gönderilemedi');
+    expect(status.textContent).not.toContain('gerekmez');
+    expect(document.activeElement).toBe(status);
+    expect(field(/Mesaj/).value).toBe('Bu bir deneme mesajıdır.');
+    expect(submitButton().disabled).toBe(false);
+  });
+
+  it('says after a server error that the message was not sent', async () => {
+    respondWith(500);
+    render(<ContactForm />);
+    fillValidForm();
+
+    submit();
+
+    const status = screen.getByRole('status');
+    await waitFor(() => expect(status.textContent).toContain('Mesajınız şu anda gönderilemedi.'));
+  });
+
   it('removes the status message once every error is fixed', async () => {
     respondWith(202, { status: 'RECEIVED' });
     render(<ContactForm />);

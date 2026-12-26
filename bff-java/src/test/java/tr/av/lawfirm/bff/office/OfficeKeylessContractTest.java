@@ -24,6 +24,9 @@ import tr.av.lawfirm.bff.common.properties.OfficeProperties;
         "bff.office.name=Örnek Hukuk Bürosu",
         "bff.office.address=Örnek Mah. Örnek Cad. No:1, 34000 Beşiktaş/İstanbul",
         "bff.office.place-id=ChIJexamplePlaceId_123",
+        "bff.office.opening-hours=",
+        "bff.office.latitude=",
+        "bff.office.longitude=",
         "bff.google.maps-embed.api-key=",
         "bff.google.places.api-key=places-key-must-never-leak"})
 class OfficeKeylessContractTest {
@@ -31,7 +34,7 @@ class OfficeKeylessContractTest {
     @Autowired MockMvc mvc;
 
     @Test
-    void withoutEmbedKeyTheOfficeStillMatchesTheContractWithTheKeylessMap() throws Exception {
+    void withoutOptionalSettingsTheOfficeStillMatchesTheContractWithTheKeylessMap() throws Exception {
         MockHttpServletResponse response = mvc.perform(get(OfficeController.PATH).accept(MediaType.APPLICATION_JSON))
                 .andReturn().getResponse();
 
@@ -40,6 +43,7 @@ class OfficeKeylessContractTest {
                 .contains("\"embedUrl\":\"https://www.google.com/maps?q=%C3%96rnek%20Hukuk%20B%C3%BCrosu%2C%20"
                         + "%C3%96rnek%20Mah.%20%C3%96rnek%20Cad."
                         + "%20No%3A1%2C%2034000%20Be%C5%9Fikta%C5%9F%2F%C4%B0stanbul&output=embed&hl=tr\"")
+                .contains("\"openingHours\":[]", "\"openingPeriods\":[]", "\"latitude\":null", "\"longitude\":null")
                 .doesNotContain("key=")
                 .doesNotContain("places-key-must-never-leak");
         OpenApiContract.assertGetMatches(OfficeController.PATH, response);
