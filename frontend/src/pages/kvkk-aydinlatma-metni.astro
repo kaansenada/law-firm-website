@@ -1,6 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { PRIVACY_NOTICE_VERSION } from '../lib/kvkk/notice';
+import { CONTACT_RETENTION_DAYS, PRIVACY_NOTICE_VERSION } from '../lib/kvkk/notice';
 import { loadSiteName } from '../lib/office';
 import { pageTitle } from '../lib/site';
 
@@ -76,7 +76,7 @@ const siteName = await loadSiteName();
 
     <h2>6. Saklama süresi</h2>
     <p>
-      İletişim formu ile gönderilen talepler 365 gün boyunca saklanır ve bu sürenin sonunda silinir. Talebinize
+      İletişim formu ile gönderilen talepler {CONTACT_RETENTION_DAYS} gün boyunca saklanır ve bu sürenin sonunda silinir. Talebinize
       ilişkin e-posta yazışmaları için [e-posta kayıtlarının saklama süresi] uygulanır.
     </p>
 

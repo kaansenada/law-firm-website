@@ -3,6 +3,7 @@
 ## Everyone
 - [ ] I changed only files in folders my agent owns.
 - [ ] No secrets in the diff: no API keys, passwords or `.env` files. Only `.env.example` is committed.
+- [ ] `node scripts/check-habits.mjs` passes (`.github/skills/maintainability.md`).
 - [ ] No personal data in log statements, test fixtures or examples (use `example.com` addresses).
 
 ## backend-bff

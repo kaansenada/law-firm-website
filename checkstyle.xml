@@ -7,7 +7,31 @@
   <property name="severity" value="error"/>
   <property name="fileExtensions" value="java"/>
 
+  <module name="RegexpSingleline">
+    <property name="format" value="disabledWithoutDocker"/>
+    <property name="message" value="A skipped test looks like a passed one. Tag the class with @Tag(&quot;mongo&quot;) and let it fail without Docker."/>
+  </module>
+
   <module name="TreeWalker">
+    <module name="SuppressWithNearbyCommentFilter">
+      <property name="commentFormat" value="WHY: \S"/>
+      <property name="checkFormat" value="IllegalCatch"/>
+      <property name="influenceFormat" value="-2"/>
+    </module>
+    <module name="SuppressWithNearbyCommentFilter">
+      <property name="commentFormat" value="WHY: \S"/>
+      <property name="checkFormat" value="IllegalCatch"/>
+      <property name="influenceFormat" value="1"/>
+    </module>
+    <module name="IllegalCatch">
+      <property name="illegalClassNames" value="Exception, RuntimeException, Throwable, Error"/>
+      <message key="illegal.catch"
+               value="Catching ''{0}'' hides failures. Catch the specific type, or say why continuing is safe in a WHY comment next to it."/>
+    </module>
+    <module name="EmptyCatchBlock"/>
+    <module name="MethodLength">
+      <property name="max" value="60"/>
+    </module>
     <module name="TodoComment">
       <property name="format" value="^(?!\s*WHY: \S)(?!\s*$)"/>
       <message key="todo.match"

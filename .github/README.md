@@ -18,6 +18,8 @@ A Markdown rule only *asks* an agent to behave. The rules that must hold are als
 - `.claude/hooks/block-code-urls.sh`: blocks browser URLs that would show code or raw API data
 - `.claude/hooks/require-review-before-push.sh`: blocks `git push` until the code reviewer passed `HEAD`
 - `.claude/settings.json`: registers those hooks
+- `scripts/check-habits.mjs` and `checkstyle.xml`: the habits in `skills/maintainability.md`
+- `.github/workflows/ci.yml`: runs every check and test on pull requests and on pushes to `main`
 
 The BA's instructions are copied into `.claude/agents/business-analyst.md`, because the BA
 cannot read files. Keep the copy in sync with `agents/business-analyst.md`.

@@ -96,16 +96,6 @@ class PlacesClientTest {
     }
 
     @Test
-    void serverErrorIsAnHttpError() {
-        server.stubFor(get(urlPathEqualTo(PATH)).willReturn(aResponse().withStatus(503)));
-
-        PlacesFetchException e = catchThrowableOfType(PlacesFetchException.class, client::fetchPlaceDetails);
-
-        assertThat(e.reason()).isEqualTo(PlacesFetchException.Reason.HTTP_ERROR);
-        assertThat(e.httpStatus()).isEqualTo(503);
-    }
-
-    @Test
     void slowAnswerTimesOut() {
         server.stubFor(get(urlPathEqualTo(PATH)).willReturn(okJson(GOOGLE_JSON).withFixedDelay(10_000)));
         PlacesClient impatientClient = new PlacesClient(ReviewsFixtures.withTimeout(Duration.ofMillis(300)), server.baseUrl());

@@ -41,6 +41,7 @@ function submitButton(): HTMLButtonElement {
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   document.body.replaceChildren();
   vi.unstubAllGlobals();
 });
@@ -68,6 +69,22 @@ describe('ContactForm focus and status', () => {
     const status = screen.getByRole('status');
     await waitFor(() => expect(status.textContent).toContain('Mesajınız alınmıştır.'));
     expect(document.activeElement).toBe(status);
+  });
+
+  it('says after a timeout that the message may have arrived, and keeps the typed values', async () => {
+    vi.spyOn(AbortSignal, 'timeout').mockReturnValue(AbortSignal.abort());
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, init: RequestInit) => init.signal?.throwIfAborted()));
+    render(<ContactForm />);
+    fillValidForm();
+
+    submit();
+
+    const status = screen.getByRole('status');
+    await waitFor(() => expect(status.textContent).toContain('Mesajınız bize ulaşmış olabilir'));
+    expect(status.textContent).not.toContain('gönderilemedi');
+    expect(document.activeElement).toBe(status);
+    expect(field(/Mesaj/).value).toBe('Bu bir deneme mesajıdır.');
+    expect(submitButton().disabled).toBe(false);
   });
 
   it('removes the status message once every error is fixed', async () => {

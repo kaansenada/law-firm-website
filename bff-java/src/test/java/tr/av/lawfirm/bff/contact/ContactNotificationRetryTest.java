@@ -20,6 +20,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.dao.DataAccessResourceFailureException;
+import tr.av.lawfirm.bff.contact.ContactNotificationDelivery.Outcome;
 
 @ExtendWith(OutputCaptureExtension.class)
 class ContactNotificationRetryTest {
@@ -29,36 +30,37 @@ class ContactNotificationRetryTest {
             ContactRequestDocument.newRequest(ContactServiceTest.valid(), NOW.minusSeconds(600), true));
 
     private final ContactRequestRepository repository = mock(ContactRequestRepository.class);
-    private final ContactService service = mock(ContactService.class);
+    private final ContactNotificationDelivery delivery = mock(ContactNotificationDelivery.class);
     private final ContactNotifier notifier = mock(ContactNotifier.class);
-    private final ContactNotificationRetry retry = new ContactNotificationRetry(repository, service, notifier,
+    private final ContactNotificationRetry retry = new ContactNotificationRetry(repository, delivery, notifier,
             Clock.fixed(NOW, ZoneOffset.UTC));
 
     @BeforeEach
     void setUp() {
         when(notifier.enabled()).thenReturn(true);
         when(repository.findFirstByNotificationDueAtLessThanEqualOrderByNotificationDueAtAsc(NOW))
-                .thenReturn(Optional.of(PENDING));
+                .thenReturn(Optional.of(PENDING::id));
+        when(repository.findById(PENDING.id())).thenReturn(Optional.of(PENDING));
     }
 
     @Test
     void aBatchIsBounded() {
-        when(service.deliverNotification(any())).thenReturn(true);
+        when(delivery.deliver(any())).thenReturn(Outcome.DONE);
 
         retry.retryPending();
 
-        verify(service, times(ContactNotificationRetry.BATCH_SIZE)).deliverNotification(PENDING);
+        verify(delivery, times(ContactNotificationRetry.BATCH_SIZE)).deliver(PENDING);
         verify(repository, never()).postponeNotification(any(), any());
     }
 
     @Test
-    void theFirstFailureEndsTheBatchAndMovesTheRequestToTheBackOfTheQueue() {
-        when(service.deliverNotification(any())).thenReturn(false);
+    void aServerFailureEndsTheBatchAndMovesTheRequestToTheNextRun() {
+        when(delivery.deliver(any())).thenReturn(Outcome.SERVER_UNAVAILABLE);
 
         retry.retryPending();
 
-        verify(service, times(1)).deliverNotification(PENDING);
-        verify(repository).postponeNotification(PENDING.id(), NOW);
+        verify(delivery, times(1)).deliver(PENDING);
+        verify(repository).postponeNotification(PENDING.id(), NOW.plusMillis(1));
     }
 
     @Test
@@ -67,7 +69,7 @@ class ContactNotificationRetryTest {
 
         retry.retryPending();
 
-        verifyNoInteractions(repository, service);
+        verifyNoInteractions(repository, delivery);
     }
 
     @Test

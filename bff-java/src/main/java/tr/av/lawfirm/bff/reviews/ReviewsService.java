@@ -9,6 +9,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import tr.av.lawfirm.bff.common.ExceptionTypes;
 import tr.av.lawfirm.bff.common.properties.GooglePlacesProperties;
 
 // WHY: failures are cached for at most FAILURE_TTL, so an outage does not send every visit to Google.
@@ -67,7 +68,7 @@ public class ReviewsService {
                     e.httpStatus() == null ? "-" : e.httpStatus());
         } catch (RuntimeException e) {
             // WHY: class name only; the message could echo data.
-            log.warn("places.fetch_failed reason=UNEXPECTED type={}", e.getClass().getSimpleName());
+            log.warn("places.fetch_failed reason=UNEXPECTED type={}", ExceptionTypes.chain(e));
         }
         return ReviewsResponse.unavailable();
     }

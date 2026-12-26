@@ -9,6 +9,7 @@ import java.time.temporal.ChronoUnit;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.convert.DurationUnit;
 import org.springframework.validation.annotation.Validated;
+import tr.av.lawfirm.bff.common.Texts;
 
 @Validated
 @ConfigurationProperties(prefix = "bff.google.places")
@@ -21,12 +22,12 @@ public record GooglePlacesProperties(
         @NotNull Duration cacheTtl) {
 
     public GooglePlacesProperties {
-        apiKey = trimToNull(apiKey);
-        placeId = trimToNull(placeId);
+        apiKey = Texts.stripToNull(apiKey);
+        placeId = Texts.stripToNull(placeId);
     }
 
     public boolean hasKeyAndPlaceId() {
-        return hasText(apiKey) && hasText(placeId);
+        return Texts.hasText(apiKey) && Texts.hasText(placeId);
     }
 
     private static final Duration MIN_TIMEOUT = Duration.ofMillis(100);
@@ -51,16 +52,8 @@ public record GooglePlacesProperties(
     // WHY: the key must never appear in logs or actuator output.
     @Override
     public String toString() {
-        return "GooglePlacesProperties[apiKey=" + (hasText(apiKey) ? "***" : "<blank>")
+        return "GooglePlacesProperties[apiKey=" + (Texts.hasText(apiKey) ? "***" : "<blank>")
                 + ", placeId=" + placeId + ", language=" + language + ", timeout=" + timeout
                 + ", reviewsEnabled=" + reviewsEnabled + ", cacheTtl=" + cacheTtl + "]";
-    }
-
-    private static String trimToNull(String value) {
-        return hasText(value) ? value.strip() : null;
-    }
-
-    static boolean hasText(String value) {
-        return value != null && !value.isBlank();
     }
 }

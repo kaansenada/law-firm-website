@@ -1,4 +1,4 @@
-const MAX_TITLE_LENGTH = 60;
+export const MAX_TITLE_LENGTH = 60;
 
 // WHY: fictional, because the repo is public; the displayed name comes from GET /office at build time.
 export const FALLBACK_SITE_NAME = 'Av. Ayşe Örnek Hukuk Bürosu';

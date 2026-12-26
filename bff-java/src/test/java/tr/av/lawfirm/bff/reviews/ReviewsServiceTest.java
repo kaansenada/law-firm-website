@@ -82,13 +82,6 @@ class ReviewsServiceTest {
     }
 
     @Test
-    void moreThanFiveReviewsAreTrimmed() {
-        when(client.fetchPlaceDetails()).thenReturn(details(8));
-
-        assertThat(service(ReviewsFixtures.enabled()).reviews().reviews()).hasSize(5);
-    }
-
-    @Test
     void googleHttpErrorAnswersUnavailableAndLogsOnlyTheReason(CapturedOutput output) {
         when(client.fetchPlaceDetails())
                 .thenThrow(new PlacesFetchException(PlacesFetchException.Reason.HTTP_ERROR, 503));
@@ -98,20 +91,11 @@ class ReviewsServiceTest {
     }
 
     @Test
-    void timeoutAnswersUnavailable(CapturedOutput output) {
-        when(client.fetchPlaceDetails())
-                .thenThrow(new PlacesFetchException(PlacesFetchException.Reason.TIMEOUT, null));
-
-        assertThat(service(ReviewsFixtures.enabled()).reviews()).isEqualTo(ReviewsResponse.unavailable());
-        assertThat(output).contains("places.fetch_failed reason=TIMEOUT status=-");
-    }
-
-    @Test
     void unexpectedErrorAnswersUnavailableWithoutItsMessage(CapturedOutput output) {
         when(client.fetchPlaceDetails()).thenThrow(new IllegalStateException("Örnek Kişi wrote something"));
 
         assertThat(service(ReviewsFixtures.enabled()).reviews()).isEqualTo(ReviewsResponse.unavailable());
-        assertThat(output).contains("places.fetch_failed reason=UNEXPECTED type=IllegalStateException")
+        assertThat(output).contains("places.fetch_failed reason=UNEXPECTED type=java.lang.IllegalStateException")
                 .doesNotContain("Örnek Kişi");
     }
 

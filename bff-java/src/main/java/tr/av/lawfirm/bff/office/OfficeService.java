@@ -5,6 +5,7 @@ import java.nio.charset.StandardCharsets;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import tr.av.lawfirm.bff.common.Texts;
 import tr.av.lawfirm.bff.common.properties.MapsEmbedProperties;
 import tr.av.lawfirm.bff.common.properties.OfficeProperties;
 
@@ -22,7 +23,7 @@ public class OfficeService {
     private final Office office;
 
     public OfficeService(OfficeProperties properties, MapsEmbedProperties embed) {
-        String embedKey = embed.apiKey() == null || embed.apiKey().isBlank() ? null : embed.apiKey().strip();
+        String embedKey = Texts.stripToNull(embed.apiKey());
         if (embedKey == null) {
             log.warn("office.embed_key_missing using the keyless fallback map; "
                     + "set GOOGLE_MAPS_EMBED_API_KEY for production");

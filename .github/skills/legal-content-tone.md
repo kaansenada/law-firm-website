@@ -20,9 +20,10 @@ advertising ban). A lawyer's website may **inform**; it may not **promote**.
 | Prices, discounts, "ücretsiz danışmanlık" | Soliciting clients | Leave it out |
 | Pop-ups, "hemen arayın!" banners | Aggressive solicitation | A calm "İletişim" link |
 
-## Reviews section: launch blocker
+## Reviews section: off by default
 Showing client reviews may count as advertising. Build the section behind a feature flag
-and keep it **off** until the firm has confirmed in writing that it may be shown.
+and keep it **off** by default. A local demo may turn it on with made-up sample reviews.
+A published site would first need the firm's written confirmation; publishing is out of scope (`CLAUDE.md`).
 
 ## Voice
 Formal "siz", short sentences, plain Turkish. Explain any legal term the first time it appears.

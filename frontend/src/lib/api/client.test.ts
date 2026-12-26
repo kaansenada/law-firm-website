@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, createContactRequest, getOffice, type ContactRequest } from './client';
+import { ApiError, CONTACT_TIMEOUT_MS, createContactRequest, getOffice, type ContactRequest } from './client';
 
 const REQUEST: ContactRequest = {
   fullName: 'Deneme Kişi',
@@ -19,6 +19,7 @@ function respondWith(status: number, body?: unknown, headers: Record<string, str
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe('createContactRequest status mapping', () => {
@@ -70,6 +71,23 @@ describe('createContactRequest status mapping', () => {
   it('maps a rejected fetch to networkError', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('fetch failed'))));
     expect(await createContactRequest(REQUEST)).toEqual({ kind: 'networkError' });
+  });
+
+  it('stops waiting after the timeout and maps it to timedOut, not to networkError', async () => {
+    const timer = new AbortController();
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(timer.signal);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((_url: string, init: RequestInit) => new Promise((_resolve, reject) => {
+        init.signal?.addEventListener('abort', () => reject(init.signal?.reason));
+      })),
+    );
+
+    const result = createContactRequest(REQUEST);
+    timer.abort(new DOMException('timed out', 'TimeoutError'));
+
+    expect(await result).toEqual({ kind: 'timedOut' });
+    expect(timeout).toHaveBeenCalledWith(CONTACT_TIMEOUT_MS);
   });
 
   it('posts JSON to the same-origin contact endpoint', async () => {

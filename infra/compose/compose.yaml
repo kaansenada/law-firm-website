@@ -6,6 +6,9 @@ services:
     restart: unless-stopped
     environment:
       MONGO_INITDB_DATABASE: lawfirm
+      # WHY: mongo-init/init.js reads these, so .env stays the single source for the BFF and MongoDB.
+      PRIVACY_NOTICE_CURRENT_VERSION: ${PRIVACY_NOTICE_CURRENT_VERSION:-2026-12}
+      CONTACT_RETENTION_DAYS: ${CONTACT_RETENTION_DAYS:-365}
     ports:
       # WHY: localhost only, so MongoDB is never reachable from the network.
       - "127.0.0.1:27017:27017"
@@ -25,6 +28,9 @@ services:
       dockerfile: Dockerfile
     restart: unless-stopped
     env_file: .env
+    environment:
+      # WHY: this stack is local only and Mailpit has no TLS; the BFF itself requires STARTTLS by default.
+      MAIL_STARTTLS_REQUIRED: ${MAIL_STARTTLS_REQUIRED:-false}
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:

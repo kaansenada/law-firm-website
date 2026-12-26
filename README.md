@@ -51,17 +51,18 @@ and the architecture decisions are in `docs/adr/`.
 ```
 contracts/       OpenAPI contract, the single source of truth for the API
 bff-java/        Spring Boot BFF (Java 21, Maven)
-frontend/        Astro + React islands (planned)
+frontend/        Astro + React islands
 infra/compose/   Docker Compose for local development
 docs/adr/        Architecture decisions
 docs/reviews/    Business-analyst screen reviews
 .github/         AI agents, prompts, skills, hooks (start with .github/README.md)
+scripts/         Repo-wide checks (`check-habits.mjs`, push hook test)
 .claude/         Enforcement of those rules for Claude Code
 ```
 
 ## Development prerequisites
 - JDK 21, Maven 3.9+
-- Node.js 22 LTS or newer (only for the planned frontend)
+- Node.js 22.23.4 or newer (for the frontend)
 - Docker
 
 ## Environment variables
@@ -89,4 +90,6 @@ Copy `infra/compose/.env.example` to `infra/compose/.env` and fill it in. Never 
 | `CONTACT_NOTIFY_TO` | BFF | no |
 | `CONTACT_NOTIFICATION_RETRY_INTERVAL` (`PT5M`) | BFF | no |
 | `CORS_ALLOWED_ORIGINS` | BFF | no |
-| `PUBLIC_BFF_BASE_URL` | frontend (the only one) | no |
+| `MAIL_STARTTLS_REQUIRED` (`true`; `false` in local compose, for Mailpit) | BFF | no |
+
+The frontend has its own variables, described in `frontend/.env.example`.

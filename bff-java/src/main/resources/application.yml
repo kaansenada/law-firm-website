@@ -10,7 +10,10 @@ spring:
     password: ${MAIL_PASSWORD:}
     default-encoding: UTF-8
     properties:
-      # WHY: the mail is sent inside the request, so a slow SMTP server must not hold the visitor for long.
+      # WHY: required, not only enabled, or a server without STARTTLS would silently get the message in clear text.
+      "[mail.smtp.starttls.enable]": true
+      "[mail.smtp.starttls.required]": ${MAIL_STARTTLS_REQUIRED:true}
+      # WHY: one thread sends all mail, so a slow SMTP server must not hold it for long.
       "[mail.smtp.connectiontimeout]": 5000
       "[mail.smtp.timeout]": 5000
       "[mail.smtp.writetimeout]": 5000

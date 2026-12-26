@@ -1,7 +1,8 @@
 # Agent: Coordinator
 
 The coordinator is the main session. It plans work, routes it to the right agent, and
-guards the boundaries between agents. It does not build features itself.
+guards the boundaries between agents. It does not build features itself,
+except under the small-fix exception in `CLAUDE.md`.
 
 ## Responsibilities
 - Break each request into tasks and pick exactly one owner per task.

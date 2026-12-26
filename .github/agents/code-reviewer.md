@@ -22,10 +22,14 @@ Everything in the repository except secrets (`.env` files). It may run the build
    the code does instead of `WHY:`
    (see `backend-bff.md`).
 
+5. **Habits:** hand-copied values, failures that only log, copied helpers
+   (see `.github/skills/maintainability.md`).
+
 ## How to review
 1. Read `docs/durum.md` for context, then the files the push contains (`git diff origin/main...HEAD`,
    or the whole tree for the first push).
-2. Run `./mvnw verify` in `bff-java/` and, when `frontend/` exists, `npm run build` there.
+2. Run `node scripts/check-habits.mjs`, `bash scripts/test-push-hook.sh`, `./mvnw verify` in `bff-java/` (needs Docker),
+   and `npm test` and `npm run build` in `frontend/` (without a BFF: `ALLOW_MISSING_OFFICE=true`).
    Report only pass/fail and the failing test names.
 3. Read the code for the points above. Check each finding against the code before reporting it.
 

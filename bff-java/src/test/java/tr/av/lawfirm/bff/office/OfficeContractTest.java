@@ -4,13 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.doThrow;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
-import com.atlassian.oai.validator.OpenApiInteractionValidator;
-import com.atlassian.oai.validator.model.Request;
-import com.atlassian.oai.validator.model.SimpleResponse;
-import com.atlassian.oai.validator.report.SimpleValidationReportFormat;
-import com.atlassian.oai.validator.report.ValidationReport;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -22,6 +16,7 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
+import tr.av.lawfirm.bff.OpenApiContract;
 import tr.av.lawfirm.bff.common.properties.MapsEmbedProperties;
 import tr.av.lawfirm.bff.common.properties.OfficeProperties;
 
@@ -37,10 +32,6 @@ import tr.av.lawfirm.bff.common.properties.OfficeProperties;
         "bff.google.maps-embed.api-key=embed-key-not-real",
         "bff.google.places.api-key=places-key-must-never-leak"})
 class OfficeContractTest {
-
-    static final OpenApiInteractionValidator CONTRACT = OpenApiInteractionValidator
-            .createForSpecificationUrl(Path.of("..", "contracts", "openapi.yaml").toAbsolutePath().normalize().toUri().toString())
-            .build();
 
     @Autowired MockMvc mvc;
     @MockitoSpyBean OfficeService service;
@@ -59,7 +50,7 @@ class OfficeContractTest {
                 .contains("\"openingHours\":[\"Pazartesi–Cuma: 09:00–18:00\",\"Cumartesi, Pazar: Kapalı\"]")
                 .contains("key=embed-key-not-real")
                 .doesNotContain("places-key-must-never-leak");
-        assertMatchesContract(response);
+        OpenApiContract.assertGetMatches(OfficeController.PATH, response);
     }
 
     @Test
@@ -74,23 +65,10 @@ class OfficeContractTest {
         assertThat(response.getContentAsString(StandardCharsets.UTF_8))
                 .isEqualTo("{\"detail\":\"Lütfen daha sonra tekrar deneyin.\",\"status\":500,"
                         + "\"title\":\"Beklenmeyen bir hata oluştu\"}");
-        assertMatchesContract(response);
+        OpenApiContract.assertGetMatches(OfficeController.PATH, response);
     }
 
     private MockHttpServletResponse send() throws Exception {
         return mvc.perform(get(OfficeController.PATH).accept(MediaType.APPLICATION_JSON)).andReturn().getResponse();
-    }
-
-    static void assertMatchesContract(MockHttpServletResponse response) throws Exception {
-        SimpleResponse.Builder builder = SimpleResponse.Builder.status(response.getStatus())
-                .withContentType(response.getContentType())
-                .withBody(response.getContentAsString(StandardCharsets.UTF_8));
-        for (String name : response.getHeaderNames()) {
-            builder.withHeader(name, response.getHeaders(name));
-        }
-        ValidationReport report = CONTRACT.validateResponse(OfficeController.PATH, Request.Method.GET, builder.build());
-        assertThat(report.hasErrors())
-                .as(() -> SimpleValidationReportFormat.getInstance().apply(report))
-                .isFalse();
     }
 }

@@ -31,10 +31,10 @@ Everything except the internals of `frontend/`.
 
 ## Skills to load
 `java-spring-bff.md`, `openapi-contract-first.md`, `google-places-api.md`,
-`mongodb-data.md`, `kvkk-contact-form.md`
+`mongodb-data.md`, `kvkk-contact-form.md`, `maintainability.md`
 
 ## Done means
 - `./mvnw validate` passes (Checkstyle comment rule) and `./mvnw verify` passes, including a contract test for each changed endpoint.
-- `.github/hooks/pre-commit-check.md` has been run.
+- `node scripts/check-habits.mjs` passes and `.github/hooks/pre-commit-check.md` has been run.
 - The code reviewer will review it before the push (`.github/hooks/pre-push-review.md`).
 - A handoff note has been written for the frontend (`.github/hooks/post-task-handoff.md`).

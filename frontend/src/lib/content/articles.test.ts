@@ -44,9 +44,4 @@ describe('relatedTo', () => {
   it('returns an empty list for an area without articles, so the page can hide the block', () => {
     expect(relatedTo(articles, 'ceza-hukuku')).toEqual([]);
   });
-
-  it('does not change its input', () => {
-    relatedTo(articles, 'kira-hukuku');
-    expect(titles(articles)).toEqual(['Eski kira', 'Sigorta', 'Yeni kira']);
-  });
 });

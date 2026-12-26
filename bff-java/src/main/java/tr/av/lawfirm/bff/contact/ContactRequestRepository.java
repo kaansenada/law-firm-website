@@ -8,7 +8,12 @@ import org.springframework.data.mongodb.repository.Update;
 
 public interface ContactRequestRepository extends MongoRepository<ContactRequestDocument, String> {
 
-    Optional<ContactRequestDocument> findFirstByNotificationDueAtLessThanEqualOrderByNotificationDueAtAsc(Instant now);
+    // WHY: the id alone is always readable, even when a hand-edited document cannot be loaded.
+    interface PendingNotification {
+        String getId();
+    }
+
+    Optional<PendingNotification> findFirstByNotificationDueAtLessThanEqualOrderByNotificationDueAtAsc(Instant now);
 
     // WHY: field-only updates never overwrite the firm's status change or recreate a deleted request.
     @Query("{ '_id': ?0 }")

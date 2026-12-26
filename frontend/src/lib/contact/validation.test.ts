@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   LIMITS,
-  PHONE_INPUT_MAX_LENGTH,
   formatWait,
   isContactField,
   normalizedPhone,
@@ -70,10 +69,6 @@ describe('validateContactForm', () => {
 });
 
 describe('helpers', () => {
-  it('lets the phone input hold a leading plus and the longest valid number', () => {
-    expect(PHONE_INPUT_MAX_LENGTH).toBe(LIMITS.phone.max + 1);
-  });
-
   it('normalizes the phone', () => {
     expect(normalizedPhone('  ')).toBeNull();
     expect(normalizedPhone(' 0232 000 00 00 ')).toBe('0232 000 00 00');

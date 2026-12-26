@@ -2,12 +2,16 @@ import { defineConfig } from 'astro/config';
 import react from '@astrojs/react';
 import sitemap from '@astrojs/sitemap';
 import { loadEnv } from 'vite';
+import { checkedBffBaseUrl } from './src/lib/api/baseUrl.ts';
+
+// WHY: Astro does not load .env files before this config; loadEnv does, and real environment variables still win.
+const env = loadEnv(process.env.NODE_ENV ?? 'production', process.cwd(), ['PUBLIC_', 'SITE_URL']);
 
 // WHY: the production domain is not decided yet; SITE_URL overrides this placeholder at build time.
-const site = process.env.SITE_URL ?? 'https://www.example.com';
+const site = env.SITE_URL?.trim() || 'https://www.example.com';
 
-const { PUBLIC_BFF_BASE_URL: bffBaseUrl = '' } = loadEnv(process.env.NODE_ENV ?? 'production', process.cwd(), 'PUBLIC_');
-const bffOrigin = /^https?:/.test(bffBaseUrl.trim()) ? ` ${new URL(bffBaseUrl.trim()).origin}` : '';
+const bffBaseUrl = checkedBffBaseUrl(env.PUBLIC_BFF_BASE_URL);
+const bffOrigin = /^https?:/.test(bffBaseUrl) ? ` ${new URL(bffBaseUrl).origin}` : '';
 
 const securityHeaders = {
   'X-Content-Type-Options': 'nosniff',

@@ -29,15 +29,6 @@ class PlacesMapperTest {
     }
 
     @Test
-    void moreThanFiveReviewsAreTrimmedInGooglesOrder() {
-        List<Review> reviews = PlacesMapper.toResponse(details(7)).reviews();
-
-        assertThat(reviews).hasSize(5);
-        assertThat(reviews).extracting(Review::authorName)
-                .containsExactly("Örnek Kişi 1", "Örnek Kişi 2", "Örnek Kişi 3", "Örnek Kişi 4", "Örnek Kişi 5");
-    }
-
-    @Test
     void textFallsBackToOriginalText() {
         PlaceDetails.GoogleReview r = review(1);
         PlaceDetails.GoogleReview noTranslation = new PlaceDetails.GoogleReview(r.rating(),

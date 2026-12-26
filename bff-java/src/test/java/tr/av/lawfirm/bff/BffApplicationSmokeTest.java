@@ -1,31 +1,49 @@
 package tr.av.lawfirm.bff;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.ApplicationContext;
+import org.springframework.scheduling.TaskScheduler;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.mongodb.MongoDBContainer;
-import org.testcontainers.utility.DockerImageName;
 
 @SpringBootTest(properties = {"OFFICE_NAME=Örnek Hukuk Bürosu", "OFFICE_ADDRESS=Örnek Mah. No:1, İstanbul"})
 @AutoConfigureMockMvc
-@Testcontainers(disabledWithoutDocker = true)
+@Tag("mongo")
+@Testcontainers
 class BffApplicationSmokeTest {
 
     @Container
-    @ServiceConnection
-    static final MongoDBContainer MONGO = new MongoDBContainer(DockerImageName.parse("mongo:8.0"));
+    static final MongoDBContainer MONGO = MongoTestSupport.newContainer();
+
+    @DynamicPropertySource
+    static void mongo(DynamicPropertyRegistry registry) {
+        registry.add("spring.mongodb.uri", () -> MONGO.getReplicaSetUrl(MongoTestSupport.DATABASE));
+    }
+
+    @BeforeAll
+    static void initializeDatabase() throws Exception {
+        MongoTestSupport.initialize(MONGO, "2026-12", 365);
+    }
 
     @Autowired
     private MockMvc mvc;
+
+    @Autowired
+    private ApplicationContext context;
 
     @Test
     void contextStartsAndHealthIsUp() throws Exception {
@@ -49,6 +67,12 @@ class BffApplicationSmokeTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("UNAVAILABLE"))
                 .andExpect(jsonPath("$.reviews").isEmpty());
+    }
+
+    @Test
+    void theMailExecutorDoesNotReplaceSpringBootsOwnExecutorAndScheduler() {
+        assertThat(context.getBean("applicationTaskExecutor")).isNotNull();
+        assertThat(context.getBean(TaskScheduler.class)).isNotNull();
     }
 
     @Test

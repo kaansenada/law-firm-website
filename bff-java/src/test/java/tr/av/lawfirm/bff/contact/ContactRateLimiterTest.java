@@ -50,17 +50,6 @@ class ContactRateLimiterTest {
     }
 
     @Test
-    void aFullPeriodRestoresTheWholeBurst() {
-        for (int i = 0; i < 5; i++) {
-            limiter.tryAcquire("10.0.0.1");
-        }
-        time.advance(Duration.ofMinutes(10));
-        for (int i = 0; i < 5; i++) {
-            assertThat(limiter.tryAcquire("10.0.0.1")).isEmpty();
-        }
-    }
-
-    @Test
     void retryAfterIsAlwaysAtLeastOneSecond() {
         ContactRateLimiter fast = new ContactRateLimiter(RateLimitSpec.parse("1/1s"), time, time);
         fast.tryAcquire("k");

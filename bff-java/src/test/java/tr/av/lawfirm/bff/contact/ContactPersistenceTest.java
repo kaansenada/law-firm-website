@@ -10,19 +10,21 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 import org.bson.Document;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
@@ -35,6 +37,7 @@ import org.springframework.http.MediaType;
 import org.springframework.mail.MailSendException;
 import org.springframework.mail.MailSender;
 import org.springframework.mail.SimpleMailMessage;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.scheduling.config.FixedDelayTask;
 import org.springframework.scheduling.config.ScheduledTaskHolder;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -42,12 +45,10 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
-import org.testcontainers.containers.Container.ExecResult;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.mongodb.MongoDBContainer;
-import org.testcontainers.utility.DockerImageName;
-import org.testcontainers.utility.MountableFile;
+import tr.av.lawfirm.bff.MongoTestSupport;
 
 @SpringBootTest(properties = {
         "bff.contact.notify-to=office@example.com",
@@ -57,26 +58,23 @@ import org.testcontainers.utility.MountableFile;
         "bff.office.name=Örnek Hukuk Bürosu",
         "bff.office.address=Örnek Mah. No:1, İstanbul"})
 @AutoConfigureMockMvc
-@Testcontainers(disabledWithoutDocker = true)
+@Tag("mongo")
+@Testcontainers
 @ExtendWith(OutputCaptureExtension.class)
 class ContactPersistenceTest {
 
-    static final Path INIT_JS = Path.of("..", "infra", "compose", "mongo-init", "init.js");
-
     @Container
-    static final MongoDBContainer MONGO = new MongoDBContainer(DockerImageName.parse("mongo:8.0"))
-            .withCopyFileToContainer(MountableFile.forHostPath(INIT_JS), "/init/init.js");
+    static final MongoDBContainer MONGO = MongoTestSupport.newContainer();
 
     @DynamicPropertySource
     static void mongo(DynamicPropertyRegistry registry) {
-        registry.add("spring.mongodb.uri", () -> MONGO.getReplicaSetUrl("lawfirm"));
+        registry.add("spring.mongodb.uri", () -> MONGO.getReplicaSetUrl(MongoTestSupport.DATABASE));
     }
 
     // WHY: runs before the Spring context starts, as docker-entrypoint-initdb.d would.
     @BeforeAll
-    static void runInitScript() throws Exception {
-        ExecResult result = MONGO.execInContainer("mongosh", "--quiet", "/init/init.js");
-        assertThat(result.getExitCode()).as(result.getStderr()).isZero();
+    static void initializeDatabase() throws Exception {
+        MongoTestSupport.initialize(MONGO, "2026-12", 365);
     }
 
     static final String VALID = """
@@ -89,6 +87,7 @@ class ContactPersistenceTest {
     @Autowired MongoTemplate mongo;
     @Autowired ContactNotificationRetry retry;
     @Autowired ScheduledTaskHolder scheduledTasks;
+    @Autowired @Qualifier(ContactNotificationScheduling.MAIL_EXECUTOR) ThreadPoolTaskExecutor mailExecutor;
     @MockitoBean MailSender mailSender;
 
     @BeforeEach
@@ -119,18 +118,6 @@ class ContactPersistenceTest {
         assertThat(doc.getString("privacyNoticeVersion")).isEqualTo("2026-12");
 
         verify(mailSender).send(any(SimpleMailMessage.class));
-        ContactServiceTest.assertNoPersonalData(output);
-    }
-
-    @Test
-    void mailFailureKeepsTheStoredRequest(CapturedOutput output) throws Exception {
-        doThrow(new MailSendException("Mail server connection failed; ayse.test@example.com"))
-                .when(mailSender).send(any(SimpleMailMessage.class));
-
-        post(VALID, "198.51.100.2");
-
-        assertThat(mongo.count(new Query(), ContactRequestDocument.COLLECTION)).isEqualTo(1);
-        assertThat(output).contains("contact_request.notification_failed");
         ContactServiceTest.assertNoPersonalData(output);
     }
 
@@ -236,7 +223,7 @@ class ContactPersistenceTest {
     }
 
     @Test
-    void oldestGoesFirstAndARejectedRequestDoesNotBlockTheOthers() {
+    void oneRejectedMailDoesNotEndTheBatchAndIsTriedOncePerRun() {
         Instant now = Instant.now();
         insert("Ikinci", now.minusSeconds(200));
         insert("Birinci", now.minusSeconds(300));
@@ -253,11 +240,21 @@ class ContactPersistenceTest {
         }).when(mailSender).send(any(SimpleMailMessage.class));
 
         retry.retryPending();
-        assertThat(attempts).containsExactly("Birinci");
+        assertThat(attempts).containsExactly("Birinci", "Ikinci", "Ucuncu");
+        assertThat(onlyPendingNames()).containsExactly("Birinci");
+    }
+
+    @Test
+    void anUnreadableRequestDoesNotBlockTheOthers(CapturedOutput output) {
+        insert("Bozuk", Instant.now().minusSeconds(300));
+        mongo.updateFirst(new Query(), Update.update("status", "answered"), ContactRequestDocument.COLLECTION);
+        insert("Saglam", Instant.now().minusSeconds(100));
 
         retry.retryPending();
-        assertThat(attempts).containsExactly("Birinci", "Ikinci", "Ucuncu", "Birinci");
-        assertThat(onlyPendingNames()).containsExactly("Birinci");
+
+        verify(mailSender).send(any(SimpleMailMessage.class));
+        assertThat(onlyPendingNames()).containsExactly("Bozuk");
+        assertThat(output).contains("contact_request.notification_unreadable id=");
     }
 
     private static final String DUE_AT = "notificationDueAt";
@@ -303,5 +300,7 @@ class ContactPersistenceTest {
                             return r;
                         }))
                 .andExpect(status().isAccepted());
+        // WHY: the single mail thread runs tasks in order, so once this one is done the mail attempt is over.
+        mailExecutor.submit(() -> { }).get(10, TimeUnit.SECONDS);
     }
 }

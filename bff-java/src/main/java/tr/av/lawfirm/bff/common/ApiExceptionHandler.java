@@ -78,9 +78,9 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ProblemDetail handleUnexpected(Exception ex) {
-        // WHY: exception messages and stack traces may hold personal data, so only the type and throwing frame are logged.
+        // WHY: exception messages and stack traces may hold personal data, so only the types and throwing frame are logged.
         StackTraceElement[] frames = ex.getStackTrace();
-        log.error("request.unhandled_exception type={} at={}", ex.getClass().getName(),
+        log.error("request.unhandled_exception type={} at={}", ExceptionTypes.chain(ex),
                 frames.length > 0 ? frames[0] : "unknown");
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, INTERNAL_DETAIL);
         problem.setTitle(INTERNAL_TITLE);

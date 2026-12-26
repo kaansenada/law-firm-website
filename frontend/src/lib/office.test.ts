@@ -1,3 +1,4 @@
+import { inspect } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import type { Office } from './api/client';
 import { FALLBACK_SITE_NAME } from './site';
@@ -86,8 +87,29 @@ describe('loadOffice', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps a failure during a build, so later pages do not wait again', async () => {
+  it.each([
+    ['HTTP 500', async () => new Response(ERROR_BODY_TEXT, { status: 500 })],
+    ['not valid JSON', async () => new Response(ERROR_BODY_TEXT, { status: 200 })],
+    ['BFF unreachable', async () => Promise.reject(new TypeError('fetch failed'))],
+  ])('stops a build on "%s", says how to fix it and never shows the response body', async (reason, answer) => {
     vi.stubEnv('DEV', false);
+    vi.stubEnv('ALLOW_MISSING_OFFICE', '');
+    vi.stubGlobal('fetch', vi.fn(answer));
+    const { loadOffice, loadSiteName } = await freshOfficeModule();
+
+    const error = await loadOffice().catch((failure: unknown) => failure);
+
+    expect(error).toBeInstanceOf(Error);
+    expect(String(error)).toContain(reason);
+    expect(String(error)).toContain('BFF_BUILD_BASE_URL');
+    expect(String(error)).toContain('ALLOW_MISSING_OFFICE=true');
+    expect(inspect(error)).not.toContain(ERROR_BODY_TEXT);
+    await expect(loadSiteName()).rejects.toBe(error);
+  });
+
+  it('with ALLOW_MISSING_OFFICE=true a build warns once and later pages do not wait again', async () => {
+    vi.stubEnv('DEV', false);
+    vi.stubEnv('ALLOW_MISSING_OFFICE', 'true');
     const fetchMock = vi.fn(async () => Promise.reject(new TypeError('fetch failed')));
     vi.stubGlobal('fetch', fetchMock);
     const { loadOffice } = await freshOfficeModule();
@@ -95,6 +117,7 @@ describe('loadOffice', () => {
     expect(await loadOffice()).toBeNull();
     expect(await loadOffice()).toBeNull();
     expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledTimes(1);
   });
 
   it('does not cache a failure in dev, so the next call retries', async () => {

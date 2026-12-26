@@ -8,6 +8,7 @@ import java.util.List;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.convert.Delimiter;
 import org.springframework.validation.annotation.Validated;
+import tr.av.lawfirm.bff.common.Texts;
 
 @Validated
 @ConfigurationProperties(prefix = "bff.office")
@@ -20,21 +21,13 @@ public record OfficeProperties(
         @NotNull @Delimiter(";") List<@NotBlank @Size(max = 100) String> openingHours) {
 
     public OfficeProperties {
-        name = trimToNull(name);
-        address = trimToNull(address);
-        phone = trimToNull(phone);
-        placeId = trimToNull(placeId);
-        mapQuery = trimToNull(mapQuery);
+        name = Texts.stripToNull(name);
+        address = Texts.stripToNull(address);
+        phone = Texts.stripToNull(phone);
+        placeId = Texts.stripToNull(placeId);
+        mapQuery = Texts.stripToNull(mapQuery);
         // WHY: a trailing ';' or an empty env value must not create blank lines.
         openingHours = openingHours == null ? List.of()
                 : openingHours.stream().map(String::strip).filter(line -> !line.isEmpty()).toList();
-    }
-
-    private static String trimToNull(String value) {
-        if (value == null) {
-            return null;
-        }
-        String stripped = value.strip();
-        return stripped.isEmpty() ? null : stripped;
     }
 }

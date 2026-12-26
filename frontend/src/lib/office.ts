@@ -15,28 +15,31 @@ function failureReason(error: unknown): string {
   if (error instanceof ApiError) return `HTTP ${error.status}`;
   if (error instanceof Error && error.name === 'TimeoutError') return `no answer within ${BUILD_FETCH_TIMEOUT_MS} ms`;
   if (error instanceof TypeError) return 'BFF unreachable';
+  if (error instanceof SyntaxError) return 'the answer is not valid JSON';
   return 'unknown error';
 }
 
-async function fetchOfficeOnce(): Promise<Office | null> {
+async function fetchOffice(): Promise<Office | null> {
   try {
     return await getOffice(buildTimeBaseUrl(), AbortSignal.timeout(BUILD_FETCH_TIMEOUT_MS));
   } catch (error) {
-    // WHY: only the failure kind is logged, never the response body, so no office or personal data reaches build logs.
-    console.warn(`[office] GET /office failed at build time (${failureReason(error)}); the office block is left out.`);
+    // WHY: only the failure kind is reported, never the original error, because a JSON error quotes the response body.
+    const failure = `[office] GET /office failed (${failureReason(error)})`;
+    if (!import.meta.env.DEV && import.meta.env.ALLOW_MISSING_OFFICE !== 'true') {
+      throw new Error(
+        `${failure}. The build stops because the pages would name a fictional office. Start the BFF, check BFF_BUILD_BASE_URL, or set ALLOW_MISSING_OFFICE=true to build without office data.`,
+      );
+    }
+    console.warn(`${failure}; the office block is left out and the fictional name "${FALLBACK_SITE_NAME}" is used.`);
+    // WHY: dev recovers once the BFF is up; a build keeps the failure, so later pages do not wait again.
+    if (import.meta.env.DEV) officePromise = undefined;
     return null;
   }
 }
 
-// WHY: one request per build, failures included (no 5 s wait per page); only `astro dev` drops a failure so it recovers once the BFF is up.
 export function loadOffice(): Promise<Office | null> {
-  if (officePromise) return officePromise;
-  const attempt = fetchOfficeOnce();
-  officePromise = attempt;
-  void attempt.then((office) => {
-    if (office === null && import.meta.env.DEV && officePromise === attempt) officePromise = undefined;
-  });
-  return attempt;
+  officePromise ??= fetchOffice();
+  return officePromise;
 }
 
 export async function loadSiteName(): Promise<string> {

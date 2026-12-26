@@ -13,6 +13,7 @@ import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import tr.av.lawfirm.bff.OpenApiContract;
 import tr.av.lawfirm.bff.common.properties.MapsEmbedProperties;
 import tr.av.lawfirm.bff.common.properties.OfficeProperties;
 
@@ -41,6 +42,6 @@ class OfficeKeylessContractTest {
                         + "%20No%3A1%2C%2034000%20Be%C5%9Fikta%C5%9F%2F%C4%B0stanbul&output=embed&hl=tr\"")
                 .doesNotContain("key=")
                 .doesNotContain("places-key-must-never-leak");
-        OfficeContractTest.assertMatchesContract(response);
+        OpenApiContract.assertGetMatches(OfficeController.PATH, response);
     }
 }

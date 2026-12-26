@@ -1,5 +1,8 @@
 package tr.av.lawfirm.bff.contact;
 
+import jakarta.mail.internet.AddressException;
+import jakarta.mail.internet.InternetAddress;
+import java.nio.charset.StandardCharsets;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
@@ -39,18 +42,31 @@ public class ContactNotifier {
         return properties.notificationEnabled();
     }
 
-    public boolean notifyFirm(ContactRequestDocument request) {
-        if (!enabled()) {
-            return false;
-        }
+    public void notifyFirm(ContactRequestDocument request) {
         SimpleMailMessage mail = new SimpleMailMessage();
         mail.setFrom(properties.mailFrom());
         mail.setTo(properties.notifyTo());
-        mail.setReplyTo(request.email());
+        if (usableAsReplyTo(request.email())) {
+            mail.setReplyTo(request.email());
+        } else {
+            log.warn("contact_request.reply_to_omitted id={}", request.id());
+        }
         mail.setSubject(SUBJECT);
         mail.setText(body(request));
         mailSender.send(mail);
-        return true;
+    }
+
+    // WHY: @Email accepts addresses jakarta.mail rejects (a@x_y.com), and one bad header would fail the whole mail forever.
+    private static boolean usableAsReplyTo(String email) {
+        if (email == null || !StandardCharsets.US_ASCII.newEncoder().canEncode(email)) {
+            return false;
+        }
+        try {
+            new InternetAddress(email, true);
+            return true;
+        } catch (AddressException ex) {
+            return false;
+        }
     }
 
     static String body(ContactRequestDocument request) {

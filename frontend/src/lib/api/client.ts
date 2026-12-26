@@ -1,3 +1,4 @@
+import { checkedBffBaseUrl } from './baseUrl';
 import type { components } from './schema';
 
 export type ContactRequest = components['schemas']['ContactRequest'];
@@ -9,10 +10,10 @@ export type Office = components['schemas']['Office'];
 export type ReviewsResponse = components['schemas']['ReviewsResponse'];
 
 const DEFAULT_BASE_URL = '/api/v1';
+export const CONTACT_TIMEOUT_MS = 15_000;
 
 export function apiBaseUrl(): string {
-  const override = import.meta.env.PUBLIC_BFF_BASE_URL?.trim();
-  return (override ? override : DEFAULT_BASE_URL).replace(/\/+$/, '');
+  return checkedBffBaseUrl(import.meta.env.PUBLIC_BFF_BASE_URL) || DEFAULT_BASE_URL;
 }
 
 export type ContactResult =
@@ -20,6 +21,7 @@ export type ContactResult =
   | { kind: 'validation'; errors: FieldError[] }
   | { kind: 'outdatedNotice' }
   | { kind: 'rateLimited'; retryAfterSeconds: number | null }
+  | { kind: 'timedOut' }
   | { kind: 'serverError' }
   | { kind: 'networkError' };
 
@@ -27,6 +29,7 @@ async function readJson<T>(response: Response): Promise<T | null> {
   try {
     return (await response.json()) as T;
   } catch {
+    // WHY: the status code already decides the result, so an unreadable body only loses optional detail.
     return null;
   }
 }
@@ -38,15 +41,18 @@ function parseRetryAfter(value: string | null): number | null {
 }
 
 export async function createContactRequest(request: ContactRequest): Promise<ContactResult> {
+  const timeout = AbortSignal.timeout(CONTACT_TIMEOUT_MS);
   let response: Response;
   try {
     response = await fetch(`${apiBaseUrl()}/contact-requests`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json, application/problem+json' },
       body: JSON.stringify(request),
+      signal: timeout,
     });
   } catch {
-    return { kind: 'networkError' };
+    // WHY: after a timeout the BFF may already have stored the message, so the visitor must not be told that it failed.
+    return { kind: timeout.aborted ? 'timedOut' : 'networkError' };
   }
 
   switch (response.status) {

@@ -11,6 +11,7 @@ import java.time.Duration;
 import org.hibernate.validator.constraints.time.DurationMin;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
+import tr.av.lawfirm.bff.common.Texts;
 
 @Validated
 @ConfigurationProperties(prefix = "bff.contact")
@@ -30,15 +31,11 @@ public record ContactProperties(
     }
 
     public boolean notificationEnabled() {
-        return hasText(notifyTo) && hasText(mailFrom);
+        return Texts.hasText(notifyTo) && Texts.hasText(mailFrom);
     }
 
     @AssertTrue(message = "mailFrom (MAIL_FROM) is required when notifyTo (CONTACT_NOTIFY_TO) is set")
     public boolean isMailFromSetWhenNotifying() {
-        return !hasText(notifyTo) || hasText(mailFrom);
-    }
-
-    private static boolean hasText(String value) {
-        return value != null && !value.isBlank();
+        return !Texts.hasText(notifyTo) || Texts.hasText(mailFrom);
     }
 }

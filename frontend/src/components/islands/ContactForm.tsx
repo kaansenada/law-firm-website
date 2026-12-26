@@ -1,11 +1,10 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ChangeEvent, type SubmitEvent } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type SubmitEvent } from 'react';
 import { createContactRequest, type ContactResult, type FieldError } from '../../lib/api/client';
 import {
   CONTACT_FIELDS,
   LIMITS,
   PHONE_INPUT_MAX_LENGTH,
   SERVER_FALLBACK_MESSAGES,
-  formatWait,
   isContactField,
   normalizedPhone,
   validateContactForm,
@@ -14,17 +13,10 @@ import {
   type FieldErrors,
 } from '../../lib/contact/validation';
 import { PRIVACY_NOTICE_PATH, PRIVACY_NOTICE_VERSION } from '../../lib/kvkk/notice';
+import ContactFormStatus, { type Status } from './ContactFormStatus';
+import FormField, { FieldErrorText } from './FormField';
 
 type FocusTarget = 'firstInvalid' | 'status';
-
-type Status =
-  | { kind: 'idle' }
-  | { kind: 'submitting' }
-  | { kind: 'success' }
-  | { kind: 'invalid' }
-  | { kind: 'outdatedNotice' }
-  | { kind: 'rateLimited'; retryAfterSeconds: number | null }
-  | { kind: 'failed' };
 
 const EMPTY_VALUES: ContactFormValues = {
   fullName: '',
@@ -64,6 +56,8 @@ function statusFromResult(result: Exclude<ContactResult, { kind: 'validation' }>
       return { kind: 'outdatedNotice' };
     case 'rateLimited':
       return { kind: 'rateLimited', retryAfterSeconds: result.retryAfterSeconds };
+    case 'timedOut':
+      return { kind: 'timedOut' };
     case 'serverError':
     case 'networkError':
       return { kind: 'failed' };
@@ -78,16 +72,11 @@ export default function ContactForm() {
   const [isHydrated, setIsHydrated] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const submittingRef = useRef(false);
-  const fieldRefs = useRef<Partial<Record<ContactField, HTMLInputElement | HTMLTextAreaElement | null>>>({});
   const statusRef = useRef<HTMLDivElement>(null);
   const pendingFocus = useRef<FocusTarget | null>(null);
 
   const isSubmitting = status.kind === 'submitting';
-  const ids = (field: ContactField) => ({
-    input: `${idPrefix}-${field}`,
-    error: `${idPrefix}-${field}-error`,
-    hint: `${idPrefix}-${field}-hint`,
-  });
+  const fieldId = (field: ContactField) => `${idPrefix}-${field}`;
 
   // WHY: React keeps text typed before hydration in the DOM but not in state, and the next render would erase it.
   useLayoutEffect(() => {
@@ -105,25 +94,27 @@ export default function ContactForm() {
       return;
     }
     const first = CONTACT_FIELDS.find((field) => errors[field] !== undefined);
-    if (first) fieldRefs.current[first]?.focus();
+    const control = first && formRef.current?.elements.namedItem(first);
+    if (control instanceof HTMLElement) control.focus();
   }, [errors, status]);
 
   function requestFocus(target: FocusTarget) {
     pendingFocus.current = target;
   }
 
-  function handleChange(field: Exclude<ContactField, 'privacyNoticeRead'>) {
-    return (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-      const { value } = event.target;
-      setValues((previous) => ({ ...previous, [field]: value }));
-      if (errors[field]) setErrors((previous) => ({ ...previous, [field]: undefined }));
-    };
+  function updateField<Field extends ContactField>(field: Field, value: ContactFormValues[Field]) {
+    setValues((previous) => ({ ...previous, [field]: value }));
+    if (errors[field]) setErrors((previous) => ({ ...previous, [field]: undefined }));
   }
 
-  function handleNoticeChange(event: ChangeEvent<HTMLInputElement>) {
-    const { checked } = event.target;
-    setValues((previous) => ({ ...previous, privacyNoticeRead: checked }));
-    if (errors.privacyNoticeRead) setErrors((previous) => ({ ...previous, privacyNoticeRead: undefined }));
+  function textField(name: Exclude<ContactField, 'privacyNoticeRead'>) {
+    return {
+      name,
+      id: fieldId(name),
+      value: values[name],
+      error: errors[name],
+      onValueChange: (value: string) => updateField(name, value),
+    };
   }
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
@@ -177,70 +168,8 @@ export default function ContactForm() {
   }
 
   const errorCount = Object.values(errors).filter(Boolean).length;
-  const visibleStatus: Status = status.kind === 'invalid' && errorCount === 0 ? { kind: 'idle' } : status;
-
-  function describedBy(field: ContactField, hasHint = false): string | undefined {
-    const parts = [hasHint ? ids(field).hint : null, errors[field] ? ids(field).error : null].filter(Boolean);
-    return parts.length > 0 ? parts.join(' ') : undefined;
-  }
-
-  function renderStatus() {
-    switch (visibleStatus.kind) {
-      case 'idle':
-        return null;
-      case 'submitting':
-        return <p>Mesajınız gönderiliyor. Bu işlem birkaç saniye sürebilir, lütfen sayfadan ayrılmayınız.</p>;
-      case 'success':
-        return (
-          <p>
-            Mesajınız alınmıştır. Teşekkür ederiz. Talebiniz incelendikten sonra size dönüş yapılır.
-          </p>
-        );
-      case 'invalid':
-        return (
-          <p>
-            Form gönderilemedi. Lütfen işaretlenen {errorCount > 1 ? `${errorCount} alanı` : 'alanı'} kontrol ediniz.
-          </p>
-        );
-      case 'outdatedNotice':
-        return (
-          <>
-            <p>
-              Aydınlatma Metni güncellenmiştir. Lütfen sayfayı yenileyip metni tekrar okuduktan sonra formu yeniden
-              gönderiniz.
-            </p>
-            <p>
-              <button type="button" className="button" onClick={() => window.location.reload()}>
-                Sayfayı yenile
-              </button>
-            </p>
-          </>
-        );
-      case 'rateLimited':
-        return (
-          <p>
-            Kısa sürede çok sayıda gönderim yapıldı.{' '}
-            {visibleStatus.retryAfterSeconds !== null
-              ? `Lütfen yaklaşık ${formatWait(visibleStatus.retryAfterSeconds)} sonra tekrar deneyiniz.`
-              : 'Lütfen bir süre sonra tekrar deneyiniz.'}
-          </p>
-        );
-      case 'failed':
-        return (
-          <p>
-            Mesajınız şu anda gönderilemedi. Lütfen bir süre sonra tekrar deneyiniz. Yazdığınız bilgiler bu sayfada
-            korunmaktadır.
-          </p>
-        );
-    }
-  }
-
-  const statusTone =
-    visibleStatus.kind === 'success'
-      ? 'status--success'
-      : visibleStatus.kind === 'submitting' || visibleStatus.kind === 'rateLimited' || visibleStatus.kind === 'outdatedNotice'
-        ? 'status--info'
-        : 'status--error';
+  const noticeId = fieldId('privacyNoticeRead');
+  const noticeErrorId = `${noticeId}-error`;
 
   return (
     // WHY: post keeps personal data out of the URL if the browser ever submits this form without React.
@@ -259,129 +188,44 @@ export default function ContactForm() {
         </p>
       </noscript>
 
-      <div
-        ref={statusRef}
-        className={visibleStatus.kind === 'idle' ? 'status' : `status ${statusTone}`}
-        role="status"
-        aria-live="polite"
-        tabIndex={-1}
-      >
-        {renderStatus()}
-      </div>
+      <ContactFormStatus ref={statusRef} status={status} errorCount={errorCount} />
 
-      <div className="form__field">
-        <label className="form__label" htmlFor={ids('fullName').input}>
-          Ad Soyad
-        </label>
-        <input
-          ref={(element) => {
-            fieldRefs.current.fullName = element;
-          }}
-          id={ids('fullName').input}
-          className="form__input"
-          type="text"
-          name="fullName"
-          autoComplete="name"
-          maxLength={LIMITS.fullName.max}
-          required
-          aria-required="true"
-          aria-invalid={errors.fullName ? true : undefined}
-          aria-describedby={describedBy('fullName')}
-          value={values.fullName}
-          onChange={handleChange('fullName')}
-        />
-        {errors.fullName && (
-          <p id={ids('fullName').error} className="form__error">
-            {errors.fullName}
-          </p>
-        )}
-      </div>
-
-      <div className="form__field">
-        <label className="form__label" htmlFor={ids('email').input}>
-          E-posta
-        </label>
-        <input
-          ref={(element) => {
-            fieldRefs.current.email = element;
-          }}
-          id={ids('email').input}
-          className="form__input"
-          type="email"
-          name="email"
-          autoComplete="email"
-          inputMode="email"
-          maxLength={LIMITS.email.max}
-          required
-          aria-required="true"
-          aria-invalid={errors.email ? true : undefined}
-          aria-describedby={describedBy('email')}
-          value={values.email}
-          onChange={handleChange('email')}
-        />
-        {errors.email && (
-          <p id={ids('email').error} className="form__error">
-            {errors.email}
-          </p>
-        )}
-      </div>
-
-      <div className="form__field">
-        <label className="form__label" htmlFor={ids('phone').input}>
-          Telefon <span className="form__optional">(isteğe bağlı)</span>
-        </label>
-        <input
-          ref={(element) => {
-            fieldRefs.current.phone = element;
-          }}
-          id={ids('phone').input}
-          className="form__input"
-          type="tel"
-          name="phone"
-          autoComplete="tel"
-          inputMode="tel"
-          maxLength={PHONE_INPUT_MAX_LENGTH}
-          aria-invalid={errors.phone ? true : undefined}
-          aria-describedby={describedBy('phone')}
-          value={values.phone}
-          onChange={handleChange('phone')}
-        />
-        {errors.phone && (
-          <p id={ids('phone').error} className="form__error">
-            {errors.phone}
-          </p>
-        )}
-      </div>
-
-      <div className="form__field">
-        <label className="form__label" htmlFor={ids('message').input}>
-          Mesaj
-        </label>
-        <textarea
-          ref={(element) => {
-            fieldRefs.current.message = element;
-          }}
-          id={ids('message').input}
-          className="form__input"
-          name="message"
-          rows={7}
-          maxLength={LIMITS.message.max}
-          required
-          aria-required="true"
-          aria-invalid={errors.message ? true : undefined}
-          aria-describedby={describedBy('message', true)}
-          value={values.message}
-          onChange={handleChange('message')}
-        />
-        <p id={ids('message').hint} className="form__hint">
-          Lütfen özel nitelikli kişisel veri (sağlık, ceza mahkûmiyeti vb.) paylaşmayınız.
-        </p>
-        {errors.message && (
-          <p id={ids('message').error} className="form__error">
-            {errors.message}
-          </p>
-        )}
-      </div>
+      <FormField
+        {...textField('fullName')}
+        label="Ad Soyad"
+        autoComplete="name"
+        maxLength={LIMITS.fullName.max}
+        required
+      />
+      <FormField
+        {...textField('email')}
+        label="E-posta"
+        type="email"
+        autoComplete="email"
+        inputMode="email"
+        maxLength={LIMITS.email.max}
+        required
+      />
+      <FormField
+        {...textField('phone')}
+        label={
+          <>
+            Telefon <span className="form__optional">(isteğe bağlı)</span>
+          </>
+        }
+        type="tel"
+        autoComplete="tel"
+        inputMode="tel"
+        maxLength={PHONE_INPUT_MAX_LENGTH}
+      />
+      <FormField
+        {...textField('message')}
+        label="Mesaj"
+        hint="Lütfen özel nitelikli kişisel veri (sağlık, ceza mahkûmiyeti vb.) paylaşmayınız."
+        textareaRows={7}
+        maxLength={LIMITS.message.max}
+        required
+      />
 
       <div className="honeypot" aria-hidden="true">
         <label htmlFor={`${idPrefix}-website`}>Web sitesi</label>
@@ -391,31 +235,24 @@ export default function ContactForm() {
       <div className="form__field">
         <div className="form__check">
           <input
-            ref={(element) => {
-              fieldRefs.current.privacyNoticeRead = element;
-            }}
-            id={ids('privacyNoticeRead').input}
+            id={noticeId}
             type="checkbox"
             name="privacyNoticeRead"
             required
             aria-required="true"
             aria-invalid={errors.privacyNoticeRead ? true : undefined}
-            aria-describedby={describedBy('privacyNoticeRead')}
+            aria-describedby={errors.privacyNoticeRead ? noticeErrorId : undefined}
             checked={values.privacyNoticeRead}
-            onChange={handleNoticeChange}
+            onChange={(event) => updateField('privacyNoticeRead', event.target.checked)}
           />
-          <label htmlFor={ids('privacyNoticeRead').input}>
+          <label htmlFor={noticeId}>
             <a href={PRIVACY_NOTICE_PATH} target="_blank" rel="noopener">
               Aydınlatma Metni<span className="visually-hidden"> (yeni sekmede açılır)</span>
             </a>
             'ni okudum.
           </label>
         </div>
-        {errors.privacyNoticeRead && (
-          <p id={ids('privacyNoticeRead').error} className="form__error">
-            {errors.privacyNoticeRead}
-          </p>
-        )}
+        <FieldErrorText id={noticeErrorId} message={errors.privacyNoticeRead} />
       </div>
 
       <button type="submit" className="button" disabled={!isHydrated || isSubmitting}>

@@ -57,21 +57,53 @@ Configuration: every environment variable in the root `README.md` maps to a prop
 - **SMTP provider:** sending mail through a provider abroad is a KVKK cross-border transfer (art. 9).
   Record the provider choice in an ADR. Locally, `MAIL_HOST=mailpit` and port 1025 need no
   credentials.
+- **`MAIL_STARTTLS_REQUIRED`:** default `true`: the BFF refuses to send over a connection that the server does not
+  upgrade with STARTTLS (use the provider's STARTTLS port, usually 587; implicit TLS on 465 is not supported).
+  Mailpit has no TLS, so `compose.yaml` sets it to `false` unless `.env` says otherwise. For a real SMTP server
+  set it to `true` in `.env`. For a BFF started with `./mvnw` against Mailpit, set it
+  for that one command (Git Bash): `MAIL_STARTTLS_REQUIRED=false ./mvnw spring-boot:run`.
 - **Health:** the mail health indicator is off, so an SMTP outage does not mark the BFF `DOWN`
   (the contact request is stored first).
 - **Mailpit:** local only. Never enable the `mail` profile on a server, because the inbox has no
-  authentication. For a BFF started with `./mvnw`, SMTP is on `localhost:1025`.
+  authentication. For a BFF started with `./mvnw`, SMTP is on `localhost:1025`
+  and needs `MAIL_STARTTLS_REQUIRED=false`.
 - **Ports:** compose publishes MongoDB, the BFF and Mailpit on `127.0.0.1` only.
 
 ## MongoDB init script (`infra/compose/mongo-init/init.js`)
 
-- It runs once, on the first start of an empty `mongo-data` volume. It is idempotent, so you can
-  also run it by hand: `mongosh lawfirm init.js`.
-- Its `DB_NAME` must match the database in `MONGODB_URI`. Its `CONTACT_RETENTION_DAYS` must match
-  the env variable of the same name (TTL seconds = days × 86400).
-- `one_active_notice` allows at most one active privacy notice. The BFF checks that exactly one exists.
+- It runs by itself only on the first start of an empty `mongo-data` volume. Running it again by hand is safe:
+  it keeps existing records and makes the configured notice the only active one.
+- It has no values of its own: `compose.yaml` passes `PRIVACY_NOTICE_CURRENT_VERSION` and `CONTACT_RETENTION_DAYS`
+  from `.env` to the `mongo` service, and the script fails if one is missing.
+- Its `DB_NAME` must match the database in `MONGODB_URI`.
+- `one_active_notice` allows at most one active privacy notice. At startup `ActiveNoticeCheck` stops the BFF if the
+  configured notice is not the active one. The BFF never creates a notice record itself.
 - **Placeholder:** `contentSha256` of notice `2026-12` is all zeros. Once the firm approves the notice
   text, replace it with the SHA-256 of that exact text.
+
+### New privacy notice version
+
+Example: from `2026-12` to `2027-01`. Run the commands from the repo root.
+
+1. In the frontend, change the notice text and `PRIVACY_NOTICE_VERSION` in `frontend/src/lib/kvkk/notice.ts`.
+   Change the default version in the other files too; `node scripts/check-habits.mjs` names the ones that differ.
+2. In `infra/compose/.env`, set `PRIVACY_NOTICE_CURRENT_VERSION=2027-01`.
+3. Recreate the MongoDB container so it gets the new value (the data volume stays):
+   `docker compose -f infra/compose/compose.yaml up -d --wait mongo`
+4. Activate the notice. It must print `privacy notice 2027-01 active`:
+   `docker compose -f infra/compose/compose.yaml exec mongo mongosh --quiet docker-entrypoint-initdb.d/init.js`
+5. Store the SHA-256 of the approved text (replace `<sha256>`):
+   `docker compose -f infra/compose/compose.yaml exec mongo mongosh --quiet lawfirm --eval "db.privacy_notices.updateOne({ _id: '2027-01' }, { \$set: { contentSha256: '<sha256>' } })"`
+   (Git Bash; in PowerShell write `` `$set `` instead of `\$set`.)
+6. Restart the BFF with the new value (`docker compose -f infra/compose/compose.yaml up -d bff`, or restart
+   `./mvnw spring-boot:run` with the variable exported) and rebuild and deploy the frontend at the same time.
+   Until both run the same version, the form answers 409 and asks the visitor to reload.
+
+### New retention period
+
+`init.js` and the BFF both refuse to change an existing TTL index, because a shorter period deletes stored requests.
+Set `CONTACT_RETENTION_DAYS` in `.env`, then change the index yourself (here 180 days) and restart the BFF:
+`docker compose -f infra/compose/compose.yaml exec mongo mongosh --quiet lawfirm --eval "db.runCommand({ collMod: 'contact_requests', index: { name: 'ttl_createdAt', expireAfterSeconds: 180 * 86400 } })"`
 
 ## Docker image (`Dockerfile`)
 
@@ -96,8 +128,9 @@ Configuration: every environment variable in the root `README.md` maps to a prop
 ```
 
 - Tests run under the `tr_TR` locale (Surefire `argLine`), so Turkish-I bugs fail the build.
-- `BffApplicationSmokeTest`, `ContactIndexInitializerTest` and `ContactPersistenceTest` start MongoDB 8 with Testcontainers. They
-  are **skipped** when Docker is not running. Every other test runs without Docker.
+- `BffApplicationSmokeTest`, `MongoSetupTest` and `ContactPersistenceTest` (`@Tag("mongo")`) start MongoDB 8 with
+  Testcontainers and run the real `init.js`. Without Docker they **fail**, so a skipped test cannot look like a pass.
+  To leave them out on purpose: `./mvnw verify -DexcludedGroups=mongo`. Every other test runs without Docker.
 - `ContactContractTest`, `OfficeContractTest` and `ReviewsContractTest` validate every request and response against `../contracts/openapi.yaml`
   with swagger-request-validator (`com.atlassian.oai:openapi-request-validator-core`, its 3.x name).
 - `PlacesClientTest` runs the Places client against a local WireMock stub. No test calls Google.
@@ -109,8 +142,8 @@ Configuration: every environment variable in the root `README.md` maps to a prop
 | `contact/` | `POST /api/v1/contact-requests`: validation, honeypot, rate limit, notice-version check, storage, mail |
 | `reviews/` | `GET /api/v1/reviews`: Places API (New) client, mapping, Caffeine cache, fallback |
 | `office/` | `GET /api/v1/office`: static office data, Maps Embed `embedUrl`, directions link |
-| `privacy/` | Current KVKK privacy notice version (config + active document in `privacy_notices`) |
-| `common/` | `ApiExceptionHandler` (RFC 9457), `CorsConfig` (`/api/**` only), `ClockConfig`, `MongoConfig` (no `_class`) |
+| `privacy/` | Current KVKK privacy notice version, and the startup check that it is active in `privacy_notices` |
+| `common/` | `ApiExceptionHandler` (RFC 9457), `CorsConfig` (`/api/**` only), `ClockConfig`, `MongoConfig` (no `_class`), `Texts`, `ExceptionTypes` |
 | `common/properties/` | Validated `@ConfigurationProperties` records for every env variable |
 
 New endpoints follow `.github/prompts/new-endpoint.md`: contract first, then code and a contract test.
@@ -126,7 +159,7 @@ Order of checks, and what the visitor gets:
 | Honeypot `website` not blank | 202 `{"status":"RECEIVED"}`; nothing stored, nothing mailed |
 | `privacyNoticeVersion` is not `PRIVACY_NOTICE_CURRENT_VERSION` | 409 `Problem` (reload the page) |
 | Store in `contact_requests` | failure: generic 500 `Problem` (nothing accepted) |
-| Mail to `CONTACT_NOTIFY_TO` | 202 in every case (see below) |
+| Mail to `CONTACT_NOTIFY_TO`, in the background | 202 is already sent (see below) |
 
 Decisions:
 - **Rate limit:** `CONTACT_RATE_LIMIT=5/10m` means a burst of 5 POSTs per IP, then one more every
@@ -145,24 +178,29 @@ Decisions:
   share the proxy's bucket (5 POSTs per 10 min in total), so set it before go-live.
   The previous `framework` strategy took the **leftmost** entry and let a client bypass the limit;
   `ContactClientIpTrustedProxyTest` and `ContactClientIpUntrustedPeerTest` (real Tomcat) guard this.
-- **Mail failure:** the request is stored *before* the mail is sent. If sending fails, the BFF logs
-  `contact_request.notification_failed id=<id> type=<exception class>` (no address, no message text)
-  and still answers 202, because the request is safe in MongoDB and a retry by the visitor would only
-  create a duplicate. The scheduled retry (next point) sends the mail later.
+- **Mail in the background:** the visitor gets the 202 as soon as the request is stored. One thread
+  (`contact-mail-`, queue of 20) sends the mail. If the task is rejected (queue full or BFF shutting down, `reason=REJECTED`) or the mail
+  waited more than 30 s, the BFF logs `contact_request.notification_deferred` and leaves it to the scheduled retry.
+- **Mail failure:** the BFF logs `contact_request.notification_failed id=<id> type=<class><-<cause class>…`
+  (no address, no message text) and the scheduled retry sends the mail later. The causes tell problems apart:
+  `ConnectException` is a refused connection, `AuthenticationFailedException` a wrong user or password.
   SMTP connect/read/write timeouts are 5 s each.
 - **Mail retry:** a request is stored with `notificationDueAt` (creation time + 2 min) while its mail is
   pending; the field is removed once the mail is sent. Every `CONTACT_NOTIFICATION_RETRY_INTERVAL` (ISO-8601,
-  default `PT5M`) the BFF mails due requests, earliest due first, at most 20 per run, and stops at the
-  first failure. The failed request goes to the back of the queue, so one mail that the server always rejects cannot
-  block the others. Only this field is updated; `createdAt`, the TTL and `status` are untouched.
+  default `PT5M`) the BFF mails due requests, earliest due first, at most 20 per run. A request that fails is
+  postponed to the next run, behind the others. Only a server failure (no connection, login refused, timeout or dropped connection during the send) ends the run.
+  A document that cannot be read (for example a hand-edited `status`) is logged as
+  `contact_request.notification_unreadable` and postponed too.
+  Only this field is updated; `createdAt`, the TTL and `status` are untouched.
   Requests without the field (stored before this feature, or while notifications were off) are never mailed.
-  Delivery is at least once: a crash between sending and clearing the field, or more than one BFF instance, can
+  Delivery is at least once: a crash between sending and clearing the field, a shutdown
+  during a send that takes longer than the 5 s wait, or more than one BFF instance, can
   send a duplicate. Attempts are not capped: they go on until the mail is sent or the request expires.
   `contact_request.notification_retry_failed` and `notification_clear_failed` in the log mean MongoDB failed.
 - **No notification configured:** with `CONTACT_NOTIFY_TO` empty (the dev default) no mail is sent
   and requests are only stored. `MAIL_FROM` is required whenever `CONTACT_NOTIFY_TO` is set.
 - **Mail content:** the body contains the visitor's data (the firm must answer); the subject has no
-  personal data; `Reply-To` is the visitor's address. The firm's mailbox is a KVKK storage location.
+  personal data; `Reply-To` is the visitor's address, or missing (`contact_request.reply_to_omitted`) when mail headers cannot carry it. The firm's mailbox is a KVKK storage location.
 - **Indexes:** `ContactIndexInitializer` ensures `ttl_createdAt` (`CONTACT_RETENTION_DAYS` × 86400 s)
   and `status_createdAt` at startup, with the same names as `mongo-init/init.js`. A TTL index with a
   different retention stops the BFF at startup.
@@ -171,6 +209,7 @@ Decisions:
 
 Local mail: `docker compose -f infra/compose/compose.yaml --profile mail up --build`, then open the
 Mailpit inbox at <http://localhost:8025>. Set `MAIL_FROM` and `CONTACT_NOTIFY_TO` in `.env`.
+Compose turns STARTTLS off for it (`MAIL_STARTTLS_REQUIRED`).
 
 ## Office endpoint (`GET /api/v1/office`)
 

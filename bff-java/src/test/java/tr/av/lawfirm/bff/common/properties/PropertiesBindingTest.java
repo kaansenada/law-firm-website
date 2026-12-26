@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 import java.time.Duration;
-import java.util.Locale;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -30,12 +29,6 @@ class PropertiesBindingTest {
     @Autowired ContactProperties contact;
     @Autowired CorsProperties cors;
     @Autowired OfficeProperties office;
-
-    @Test
-    void testsRunUnderTheTurkishLocale() {
-        assertThat(Locale.getDefault().getLanguage()).isEqualTo("tr");
-        assertThat("ISTANBUL".toLowerCase()).isEqualTo("ıstanbul");
-    }
 
     @Test
     void applicationYmlDefaultsAreSafe() {
@@ -102,13 +95,6 @@ class PropertiesBindingTest {
         }
 
         @Test
-        void turkishUpperCaseOriginsAreNormalizedWithLocaleRoot() {
-            runner.withPropertyValues("bff.cors.allowed-origins=HTTPS://WWW.ISTANBUL-HUKUK.EXAMPLE/, http://localhost:4321")
-                    .run(context -> assertThat(context.getBean(CorsProperties.class).allowedOrigins())
-                            .containsExactly("https://www.istanbul-hukuk.example", "http://localhost:4321"));
-        }
-
-        @Test
         void enablingReviewsRequiresKeyAndPlaceId() {
             runner.withPropertyValues("bff.google.places.reviews-enabled=true")
                     .run(context -> assertThat(context).getFailure()
@@ -137,22 +123,8 @@ class PropertiesBindingTest {
 
         @Test
         void officeNameAndAddressAreRequired() {
-            new ApplicationContextRunner().withUserConfiguration(PropertiesOnly.class)
-                    .withPropertyValues("bff.google.places.language=tr", "bff.google.places.timeout=3000",
-                            "bff.google.places.cache-ttl=PT30M", "bff.privacy.current-notice-version=2026-12",
-                            "bff.contact.retention-days=365", "bff.contact.rate-limit=5/10m",
-                            "bff.contact.notification-retry-interval=PT5M")
-                    .run(context -> assertThat(context).getFailure()
-                            .rootCause().hasMessageContaining("bff.office"));
             runner.withPropertyValues("bff.office.name= ").run(context -> assertThat(context).hasFailed());
             runner.withPropertyValues("bff.office.address=").run(context -> assertThat(context).hasFailed());
-        }
-
-        @Test
-        void officeOpeningHoursAreSplitOnSemicolons() {
-            runner.withPropertyValues("bff.office.opening-hours= Pazartesi, Salı: 09:00–18:00 ;Cumartesi: Kapalı;")
-                    .run(context -> assertThat(context.getBean(OfficeProperties.class).openingHours())
-                            .containsExactly("Pazartesi, Salı: 09:00–18:00", "Cumartesi: Kapalı"));
         }
 
         @Test

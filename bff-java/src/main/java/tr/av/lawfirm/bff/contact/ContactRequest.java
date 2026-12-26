@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import tr.av.lawfirm.bff.common.Texts;
 
 public record ContactRequest(
         @NotBlank @Size(min = 2, max = 100) String fullName,
@@ -18,19 +19,15 @@ public record ContactRequest(
 
     // WHY: validation must see the value that is stored, so padding cannot satisfy the minimum length.
     public ContactRequest {
-        fullName = strip(fullName);
-        email = strip(email);
+        fullName = Texts.strip(fullName);
+        email = Texts.strip(email);
         // WHY: the contract pattern accepts an all-space phone, so blank must mean "no phone", not a 400.
-        phone = phone == null || phone.isBlank() ? null : phone.strip();
-        message = strip(message);
-    }
-
-    private static String strip(String value) {
-        return value == null ? null : value.strip();
+        phone = Texts.stripToNull(phone);
+        message = Texts.strip(message);
     }
 
     public boolean honeypotFilled() {
-        return website != null && !website.isBlank();
+        return Texts.hasText(website);
     }
 
     // WHY: personal data must never reach a log line, even by accident.

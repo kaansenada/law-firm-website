@@ -7,6 +7,7 @@ import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import tr.av.lawfirm.bff.common.Texts;
 
 final class PlacesMapper {
 
@@ -40,8 +41,8 @@ final class PlacesMapper {
             text = textOf(google.originalText());
         }
         PlaceDetails.AuthorAttribution author = google.authorAttribution();
-        String authorName = author == null ? null : strip(author.displayName());
-        String relativeTime = strip(google.relativePublishTimeDescription());
+        String authorName = author == null ? null : Texts.stripToNull(author.displayName());
+        String relativeTime = Texts.stripToNull(google.relativePublishTimeDescription());
         Integer rating = reviewRating(google.rating());
         if (text == null || authorName == null || relativeTime == null || rating == null) {
             return null;
@@ -57,7 +58,7 @@ final class PlacesMapper {
     }
 
     private static String textOf(PlaceDetails.LocalizedText localized) {
-        return localized == null ? null : strip(localized.text());
+        return localized == null ? null : Texts.stripToNull(localized.text());
     }
 
     private static Integer reviewRating(Double rating) {
@@ -73,7 +74,7 @@ final class PlacesMapper {
     }
 
     static String httpUrlOrNull(String value) {
-        String url = strip(value);
+        String url = Texts.stripToNull(value);
         if (url == null) {
             return null;
         }
@@ -87,7 +88,7 @@ final class PlacesMapper {
     }
 
     static String instantOrNull(String value) {
-        String time = strip(value);
+        String time = Texts.stripToNull(value);
         if (time == null) {
             return null;
         }
@@ -96,13 +97,5 @@ final class PlacesMapper {
         } catch (DateTimeParseException e) {
             return null;
         }
-    }
-
-    private static String strip(String value) {
-        if (value == null) {
-            return null;
-        }
-        String stripped = value.strip();
-        return stripped.isEmpty() ? null : stripped;
     }
 }

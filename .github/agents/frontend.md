@@ -30,10 +30,10 @@ Never work around the gap with hard-coded data or a direct call.
 - Use promotional wording that breaks `legal-content-tone.md`.
 
 ## Skills to load
-`astro-seo.md`, `astro-react-islands.md`, `legal-content-tone.md`, `kvkk-contact-form.md`
+`astro-seo.md`, `astro-react-islands.md`, `legal-content-tone.md`, `kvkk-contact-form.md`, `maintainability.md`
 
 ## Done means
-- `npm run build` passes with no type errors.
+- `npm run lint` and `npm run build` pass with no type errors (the build needs a running BFF, or `ALLOW_MISSING_OFFICE=true`).
 - Each page has been checked in the browser at 375 px and 1440 px.
 - `.github/hooks/pre-commit-check.md` has been run.
 - The coordinator has been told the change is ready for a BA review.
