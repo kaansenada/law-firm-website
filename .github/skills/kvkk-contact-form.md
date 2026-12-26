@@ -15,8 +15,9 @@ Checkbox text: *"[Aydınlatma Metni](/kvkk-aydinlatma-metni)'ni okudum."*
 ## Data minimization
 - Collect only: full name, email, optional phone, message.
 - Phone is optional. Do not add subject, address, ID number or case details fields.
-- Show a hint under the message field: *"Lütfen özel nitelikli kişisel veri
-  (sağlık, ceza mahkûmiyeti vb.) paylaşmayınız."*
+- Show a caution above the message field, tied to it with `aria-describedby`: *"Lütfen olayın ayrıntılarını
+  yazmayınız; “görüşme talebi” gibi genel bir konu yeterlidir. Sağlık bilgisi veya ceza mahkûmiyeti gibi hassas
+  kişisel bilgileri paylaşmayınız."*
 
 ## Notice versions
 - The server keeps the current version (`PRIVACY_NOTICE_CURRENT_VERSION`).

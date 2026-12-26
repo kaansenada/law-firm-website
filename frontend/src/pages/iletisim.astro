@@ -4,8 +4,9 @@ import OfficeBlock from '../components/OfficeBlock.astro';
 import ContactForm from '../components/islands/ContactForm';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { PRIVACY_NOTICE_PATH } from '../lib/kvkk/notice';
-import { loadOffice, loadSiteName, telHref } from '../lib/office';
-import { pageTitle } from '../lib/site';
+import { loadOffice, loadSiteName } from '../lib/office';
+import { telHref } from '../lib/phone';
+import { OFFICE_HOURS_ID, pageTitle } from '../lib/site';
 
 const siteName = await loadSiteName();
 const office = await loadOffice();
@@ -19,11 +20,20 @@ const office = await loadOffice();
 
   <div class="prose">
     <h1>İletişim</h1>
-    <p class="lead">Sorunuzu aşağıdaki form ile iletebilirsiniz. Talebiniz incelendikten sonra size dönüş yapılır.</p>
+    <p class="lead">Büroya aşağıdaki form ile ulaşabilirsiniz. Talebiniz incelendikten sonra size dönüş yapılır.</p>
     {
       office?.phone && (
         <p>
           Büroya telefonla da ulaşabilirsiniz: <a class="phone-link" href={telHref(office.phone)}>{office.phone}</a>
+        </p>
+      )
+    }
+    {
+      office && office.openingHours.length > 0 && (
+        <p class="hours-link">
+          <a class="more-link" href={`#${OFFICE_HOURS_ID}`}>
+            Çalışma saatlerini görün
+          </a>
         </p>
       )
     }
@@ -37,7 +47,7 @@ const office = await loadOffice();
   <div class="contact-layout">
     <section class="contact-layout__form" aria-labelledby="iletisim-formu">
       <h2 id="iletisim-formu">İletişim formu</h2>
-      <ContactForm client:visible />
+      <ContactForm client:visible phone={office?.phone ?? null} />
     </section>
     <OfficeBlock />
   </div>
@@ -55,6 +65,11 @@ const office = await loadOffice();
   }
 
   @media (min-width: 64rem) {
+    /* WHY: from this width the hours stand beside the form, so a jump link would only add noise. */
+    .hours-link {
+      display: none;
+    }
+
     .contact-layout {
       grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
       gap: var(--space-12);

@@ -65,7 +65,11 @@ function statusFromResult(result: Exclude<ContactResult, { kind: 'validation' }>
   }
 }
 
-export default function ContactForm() {
+interface ContactFormProps {
+  phone: string | null;
+}
+
+export default function ContactForm({ phone }: ContactFormProps) {
   const idPrefix = useId();
   const [values, setValues] = useState<ContactFormValues>(EMPTY_VALUES);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -189,7 +193,7 @@ export default function ContactForm() {
         </p>
       </noscript>
 
-      <ContactFormStatus ref={statusRef} status={status} errorCount={errorCount} />
+      <ContactFormStatus ref={statusRef} status={status} errorCount={errorCount} phone={phone} />
 
       <FormField
         {...textField('fullName')}
@@ -222,7 +226,7 @@ export default function ContactForm() {
       <FormField
         {...textField('message')}
         label="Mesaj"
-        hint="Lütfen özel nitelikli kişisel veri (sağlık, ceza mahkûmiyeti vb.) paylaşmayınız."
+        hint="Lütfen olayın ayrıntılarını yazmayınız; “görüşme talebi” gibi genel bir konu yeterlidir. Sağlık bilgisi veya ceza mahkûmiyeti gibi hassas kişisel bilgileri paylaşmayınız."
         textareaRows={7}
         maxLength={LIMITS.message.max}
         required

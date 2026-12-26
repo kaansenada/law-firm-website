@@ -1,5 +1,6 @@
 import type { RefObject } from 'react';
 import { formatWait } from '../../lib/contact/validation';
+import { telHref } from '../../lib/phone';
 
 export type Status =
   | { kind: 'idle' }
@@ -24,7 +25,30 @@ const STATUS_CLASS: Record<Status['kind'], string> = {
   failed: 'status status--error',
 };
 
-function StatusMessage({ status, errorCount }: { status: Status; errorCount: number }) {
+function PhoneLink({ phone }: { phone: string }) {
+  return (
+    <a className="phone-link" href={telHref(phone)}>
+      {phone}
+    </a>
+  );
+}
+
+function PhoneAlternative({ phone }: { phone: string | null }) {
+  if (phone === null) return null;
+  return (
+    <p>
+      Dilerseniz büroya <PhoneLink phone={phone} /> numaralı telefondan da ulaşabilirsiniz.
+    </p>
+  );
+}
+
+interface StatusMessageProps {
+  status: Status;
+  errorCount: number;
+  phone: string | null;
+}
+
+function StatusMessage({ status, errorCount, phone }: StatusMessageProps) {
   switch (status.kind) {
     case 'idle':
       return null;
@@ -61,24 +85,38 @@ function StatusMessage({ status, errorCount }: { status: Status; errorCount: num
       );
     case 'timedOut':
       return (
-        <p>
-          Gönderimin sonucu doğrulanamadı. Mesajınız bize ulaşmış olabilir, hemen yeniden göndermeniz gerekmez. Size dönüş
-          yapılmazsa mesajınızı daha sonra yeniden gönderebilirsiniz. Yazdığınız bilgiler bu sayfada korunmaktadır.
-        </p>
+        <>
+          <p>
+            Gönderimin sonucu doğrulanamadı. Mesajınız bize ulaşmış olabilir, hemen yeniden göndermeniz gerekmez.
+            {phone === null && ' Size dönüş yapılmazsa mesajınızı yeniden gönderebilirsiniz.'} Yazdığınız bilgiler bu
+            sayfada korunmaktadır.
+          </p>
+          {phone !== null && (
+            <p>
+              Mesajınızın ulaşıp ulaşmadığını <PhoneLink phone={phone} /> numaralı telefondan sorabilirsiniz.
+            </p>
+          )}
+        </>
       );
     case 'networkError':
       return (
-        <p>
-          Bağlantı kesildi ve gönderimin sonucu doğrulanamadı. Mesajınız bize ulaşmamış olabilir. Lütfen internet
-          bağlantınızı kontrol edip mesajınızı yeniden gönderiniz. Yazdığınız bilgiler bu sayfada korunmaktadır.
-        </p>
+        <>
+          <p>
+            Bağlantı kesildi ve gönderimin sonucu doğrulanamadı. Mesajınız bize ulaşmamış olabilir. Lütfen internet
+            bağlantınızı kontrol edip mesajınızı yeniden gönderiniz. Yazdığınız bilgiler bu sayfada korunmaktadır.
+          </p>
+          <PhoneAlternative phone={phone} />
+        </>
       );
     case 'failed':
       return (
-        <p>
-          Mesajınız şu anda gönderilemedi. Lütfen bir süre sonra tekrar deneyiniz. Yazdığınız bilgiler bu sayfada
-          korunmaktadır.
-        </p>
+        <>
+          <p>
+            Mesajınız şu anda gönderilemedi. Lütfen bir süre sonra tekrar deneyiniz. Yazdığınız bilgiler bu sayfada
+            korunmaktadır.
+          </p>
+          <PhoneAlternative phone={phone} />
+        </>
       );
   }
 }
@@ -86,14 +124,15 @@ function StatusMessage({ status, errorCount }: { status: Status; errorCount: num
 interface ContactFormStatusProps {
   status: Status;
   errorCount: number;
+  phone: string | null;
   ref: RefObject<HTMLDivElement | null>;
 }
 
-export default function ContactFormStatus({ status, errorCount, ref }: ContactFormStatusProps) {
+export default function ContactFormStatus({ status, errorCount, phone, ref }: ContactFormStatusProps) {
   const visibleStatus: Status = status.kind === 'invalid' && errorCount === 0 ? { kind: 'idle' } : status;
   return (
     <div ref={ref} className={STATUS_CLASS[visibleStatus.kind]} role="status" aria-live="polite" tabIndex={-1}>
-      <StatusMessage status={visibleStatus} errorCount={errorCount} />
+      <StatusMessage status={visibleStatus} errorCount={errorCount} phone={phone} />
     </div>
   );
 }

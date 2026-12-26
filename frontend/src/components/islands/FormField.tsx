@@ -59,15 +59,15 @@ export default function FormField({
       <label className="form__label" htmlFor={id}>
         {label}
       </label>
+      {hint && (
+        <p id={hintId} className="form__guidance">
+          {hint}
+        </p>
+      )}
       {textareaRows ? (
         <textarea {...control} rows={textareaRows} onChange={(event) => onValueChange(event.target.value)} />
       ) : (
         <input {...control} type={type} onChange={(event) => onValueChange(event.target.value)} />
-      )}
-      {hint && (
-        <p id={hintId} className="form__hint">
-          {hint}
-        </p>
       )}
       <FieldErrorText id={errorId} message={error} />
     </div>

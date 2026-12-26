@@ -16,6 +16,8 @@ export const NAV_ITEMS = [
   { href: '/iletisim', label: 'İletişim' },
 ] as const;
 
+export const OFFICE_HOURS_ID = 'calisma-saatleri';
+
 // WHY: with build.format 'file' Astro.url.pathname ends in .html at build time, but the public URLs have no extension.
 export function cleanPath(pathname: string): string {
   const withoutExtension = pathname.replace(/(\/index)?\.html$/, '').replace(/\/+$/, '');
@@ -24,4 +26,9 @@ export function cleanPath(pathname: string): string {
 
 export function isInSection(currentPath: string, href: string): boolean {
   return currentPath === href || (href !== '/' && currentPath.startsWith(`${href}/`));
+}
+
+export function ariaCurrent(currentPath: string, href: string): 'page' | 'true' | undefined {
+  if (currentPath === href) return 'page';
+  return isInSection(currentPath, href) ? 'true' : undefined;
 }

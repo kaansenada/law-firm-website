@@ -46,7 +46,3 @@ export async function loadSiteName(): Promise<string> {
   const office = await loadOffice();
   return office?.name.trim() || FALLBACK_SITE_NAME;
 }
-
-export function telHref(phone: string): string {
-  return `tel:${phone.replace(/[^0-9+]/g, '')}`;
-}

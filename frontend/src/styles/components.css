@@ -198,6 +198,10 @@ textarea.form__input {
   color: var(--color-muted);
 }
 
+.form__guidance {
+  margin: 0 0 var(--space-2);
+}
+
 .form__error {
   margin: var(--space-1) 0 0;
   font-size: var(--text-sm);

@@ -165,10 +165,3 @@ describe('buildTimeBaseUrl', () => {
     expect(buildTimeBaseUrl()).toBe('http://bff.test:9000/api/v1');
   });
 });
-
-describe('telHref', () => {
-  it('keeps only digits and the plus sign', async () => {
-    const { telHref } = await freshOfficeModule();
-    expect(telHref('+90 (212) 000-00 00')).toBe('tel:+902120000000');
-  });
-});

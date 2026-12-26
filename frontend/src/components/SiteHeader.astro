@@ -1,14 +1,9 @@
 ---
 import { loadSiteName } from '../lib/office';
-import { NAV_ITEMS, cleanPath, isInSection } from '../lib/site';
+import { NAV_ITEMS, ariaCurrent, cleanPath } from '../lib/site';
 
 const siteName = await loadSiteName();
 const currentPath = cleanPath(Astro.url.pathname);
-
-function ariaCurrent(href: string): 'page' | 'true' | undefined {
-  if (currentPath === href) return 'page';
-  return isInSection(currentPath, href) ? 'true' : undefined;
-}
 ---
 
 <header class="site-header">
@@ -22,7 +17,7 @@ function ariaCurrent(href: string): 'page' | 'true' | undefined {
         {
           NAV_ITEMS.map((item) => (
             <li>
-              <a href={item.href} aria-current={ariaCurrent(item.href)}>
+              <a href={item.href} aria-current={ariaCurrent(currentPath, item.href)}>
                 {item.label}
               </a>
             </li>

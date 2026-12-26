@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import ContactForm from './ContactForm';
@@ -30,7 +30,7 @@ function submit() {
 
 function mountServerMarkup() {
   const container = document.createElement('div');
-  container.innerHTML = renderToString(<ContactForm />);
+  container.innerHTML = renderToString(<ContactForm phone={null} />);
   document.body.append(container);
   return container;
 }
@@ -49,7 +49,7 @@ afterEach(() => {
 describe('ContactForm focus and status', () => {
   it('focuses the first invalid field after an invalid submit', async () => {
     const fetchMock = respondWith(202, { status: 'RECEIVED' });
-    render(<ContactForm />);
+    render(<ContactForm phone={null} />);
     type(field(/Ad Soyad/), 'Deneme Kişi');
 
     submit();
@@ -61,20 +61,20 @@ describe('ContactForm focus and status', () => {
 
   it('moves focus to the status box after a 202', async () => {
     respondWith(202, { status: 'RECEIVED' });
-    render(<ContactForm />);
+    render(<ContactForm phone={null} />);
     fillValidForm();
 
     submit();
 
     const status = screen.getByRole('status');
     await waitFor(() => expect(status.textContent).toContain('Mesajınız alınmıştır.'));
-    expect(document.activeElement).toBe(status);
+    await waitFor(() => expect(document.activeElement).toBe(status));
   });
 
   it('says after a timeout that the message may have arrived, and keeps the typed values', async () => {
     vi.spyOn(AbortSignal, 'timeout').mockReturnValue(AbortSignal.abort());
     vi.stubGlobal('fetch', vi.fn(async (_url: string, init: RequestInit) => init.signal?.throwIfAborted()));
-    render(<ContactForm />);
+    render(<ContactForm phone={null} />);
     fillValidForm();
 
     submit();
@@ -82,14 +82,14 @@ describe('ContactForm focus and status', () => {
     const status = screen.getByRole('status');
     await waitFor(() => expect(status.textContent).toContain('Mesajınız bize ulaşmış olabilir'));
     expect(status.textContent).not.toContain('gönderilemedi');
-    expect(document.activeElement).toBe(status);
+    await waitFor(() => expect(document.activeElement).toBe(status));
     expect(field(/Mesaj/).value).toBe('Bu bir deneme mesajıdır.');
     expect(submitButton().disabled).toBe(false);
   });
 
   it('says after a lost connection that the result is unknown and asks to resend, keeping the typed values', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('Failed to fetch'))));
-    render(<ContactForm />);
+    render(<ContactForm phone={null} />);
     fillValidForm();
 
     submit();
@@ -100,14 +100,14 @@ describe('ContactForm focus and status', () => {
     expect(status.textContent).toContain('yeniden gönderiniz');
     expect(status.textContent).not.toContain('gönderilemedi');
     expect(status.textContent).not.toContain('gerekmez');
-    expect(document.activeElement).toBe(status);
+    await waitFor(() => expect(document.activeElement).toBe(status));
     expect(field(/Mesaj/).value).toBe('Bu bir deneme mesajıdır.');
     expect(submitButton().disabled).toBe(false);
   });
 
   it('says after a server error that the message was not sent', async () => {
     respondWith(500);
-    render(<ContactForm />);
+    render(<ContactForm phone={null} />);
     fillValidForm();
 
     submit();
@@ -118,7 +118,7 @@ describe('ContactForm focus and status', () => {
 
   it('removes the status message once every error is fixed', async () => {
     respondWith(202, { status: 'RECEIVED' });
-    render(<ContactForm />);
+    render(<ContactForm phone={null} />);
     const status = screen.getByRole('status');
 
     submit();
@@ -128,6 +128,76 @@ describe('ContactForm focus and status', () => {
 
     expect(status.childElementCount).toBe(0);
     expect(status.textContent).toBe('');
+  });
+});
+
+describe('ContactForm phone alternative', () => {
+  const PHONE = '+90 (212) 000 00 00';
+
+  function loseConnection() {
+    vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('Failed to fetch'))));
+  }
+
+  function timeOut() {
+    vi.spyOn(AbortSignal, 'timeout').mockReturnValue(AbortSignal.abort());
+    loseConnection();
+  }
+
+  const cases = [
+    ['a lost connection', loseConnection, 'Bağlantı kesildi', 'telefondan da ulaşabilirsiniz'],
+    ['a timeout', timeOut, 'bize ulaşmış olabilir', 'ulaşıp ulaşmadığını'],
+    ['a server error', () => respondWith(500), 'şu anda gönderilemedi', 'telefondan da ulaşabilirsiniz'],
+  ] as const;
+
+  it.each(cases)('offers the phone once after %s', async (_case, fail, message, phoneText) => {
+    fail();
+    render(<ContactForm phone={PHONE} />);
+    fillValidForm();
+
+    submit();
+
+    const status = screen.getByRole('status');
+    await waitFor(() => expect(status.textContent).toContain(message));
+    expect(status.textContent).toContain(phoneText);
+    const links = within(status).getAllByRole('link');
+    expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([[PHONE, 'tel:+902120000000']]);
+  });
+
+  it.each(cases)('leaves the phone out after %s when the office has none', async (_case, fail, message) => {
+    fail();
+    render(<ContactForm phone={null} />);
+    fillValidForm();
+
+    submit();
+
+    const status = screen.getByRole('status');
+    await waitFor(() => expect(status.textContent).toContain(message));
+    expect(status.textContent).not.toContain('telefon');
+    expect(within(status).queryByRole('link')).toBeNull();
+  });
+
+  it('says after a timeout without a phone when to send again', async () => {
+    timeOut();
+    render(<ContactForm phone={null} />);
+    fillValidForm();
+
+    submit();
+
+    const status = screen.getByRole('status');
+    await waitFor(() => expect(status.textContent).toContain('Size dönüş yapılmazsa'));
+    expect(status.textContent).not.toContain('daha sonra');
+  });
+});
+
+describe('ContactForm message caution', () => {
+  it('shows the caution above the message box and ties it to the box', () => {
+    render(<ContactForm phone={null} />);
+    const message = field(/Mesaj/);
+    const caution = document.getElementById(message.getAttribute('aria-describedby') ?? '');
+
+    expect(caution?.textContent).toContain('ayrıntılarını yazmayınız');
+    expect(caution?.textContent).toContain('ceza mahkûmiyeti');
+    expect(caution && message.compareDocumentPosition(caution)).toBe(Node.DOCUMENT_POSITION_PRECEDING);
   });
 });
 
@@ -158,7 +228,7 @@ describe('ContactForm before and during hydration', () => {
   it('enables the submit button once hydrated', () => {
     const container = mountServerMarkup();
 
-    render(<ContactForm />, { container, hydrate: true });
+    render(<ContactForm phone={null} />, { container, hydrate: true });
 
     expect(submitButton().disabled).toBe(false);
   });
@@ -172,7 +242,7 @@ describe('ContactForm before and during hydration', () => {
     field(/Mesaj/).value = 'Bu bir deneme mesajıdır.';
     (field(/okudum/) as HTMLInputElement).checked = true;
 
-    render(<ContactForm />, { container, hydrate: true });
+    render(<ContactForm phone={null} />, { container, hydrate: true });
 
     expect(field(/Ad Soyad/).value).toBe('Deneme Kişi');
     submit();

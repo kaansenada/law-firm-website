@@ -1,5 +1,7 @@
 ---
-import { loadOffice, telHref } from '../lib/office';
+import { loadOffice } from '../lib/office';
+import { telHref } from '../lib/phone';
+import { OFFICE_HOURS_ID } from '../lib/site';
 
 interface Props {
   headingLevel?: 2 | 3;
@@ -35,7 +37,7 @@ const mapReferrerPolicy = 'strict-origin-when-cross-origin';
 
       {office.openingHours.length > 0 && (
         <>
-          <SubHeading class="office__subheading">Çalışma saatleri</SubHeading>
+          <SubHeading id={OFFICE_HOURS_ID} class="office__subheading">Çalışma saatleri</SubHeading>
           <ul class="office__hours">
             {office.openingHours.map((line) => (
               <li>{line}</li>
@@ -102,6 +104,10 @@ const mapReferrerPolicy = 'strict-origin-when-cross-origin';
     display: inline-block;
     min-height: var(--tap-target);
     line-height: var(--tap-target);
+  }
+
+  .office__subheading {
+    scroll-margin-top: var(--space-4);
   }
 
   .office__hours {
