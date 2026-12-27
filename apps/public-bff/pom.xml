@@ -14,6 +14,10 @@
     <name>public-bff</name>
     <description>Backend-for-frontend of the law firm website</description>
 
+    <properties>
+        <spring-boot.run.skip>false</spring-boot.run.skip>
+    </properties>
+
     <dependencies>
         <dependency>
             <groupId>tr.av.lawfirm</groupId>

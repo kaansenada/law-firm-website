@@ -1,9 +1,10 @@
 # Law Firm Website
 
-A Turkish law firm website: an Astro site and its Spring Boot Backend-for-Frontend (BFF) with MongoDB.
+A Turkish law firm website: an Astro site, its Spring Boot Backend-for-Frontend (BFF) and an internal contact
+service with MongoDB.
 It is also a learning project in contract-first, multi-agent development.
 
-**Status:** the public site and its BFF are complete. A staff inbox with its own BFF is planned.
+**Status:** the public site, its BFF and the contact service are complete. A staff inbox with its own BFF is planned.
 
 ## Features
 - **Contact form API:** validation, honeypot, per-IP rate limiting and email notification. Requests are stored
@@ -15,10 +16,13 @@ It is also a learning project in contract-first, multi-agent development.
 
 ## Architecture
 ```
-Browser -> public-web (Astro) -> public-bff (Spring Boot) -> MongoDB
-                                                          -> Google Places API
-                                                          -> SMTP server
+Browser -> public-web (Astro) -> public-bff -> contact-service -> MongoDB
+                                    |                          -> SMTP server
+                                    -> Google Places API
 ```
+The public BFF can submit a contact request but never read one, and has no database or mail access. The contact
+service is not reachable from the browser: compose publishes no port for it, and every call needs the secret token
+of a BFF.
 
 **Stack:** Java 21, Spring Boot 4, Astro 7, React 19, TypeScript, MongoDB 8, Caffeine, Bucket4j, JUnit 5, Mockito, Testcontainers, WireMock, Docker Compose
 
@@ -27,6 +31,7 @@ Docker is the only requirement for running the backend.
 
 ```bash
 cp infra/compose/.env.example infra/compose/.env
+# WHY: set both tokens in infra/compose/.env before starting (see "Service tokens" below).
 docker compose -f infra/compose/compose.yaml --profile mail up --build
 ```
 
@@ -34,11 +39,48 @@ Then open <http://localhost:8080/api/v1/office>. The office data in `.env.exampl
 Contact form notifications go to the local Mailpit inbox at <http://localhost:8025>. Without
 `--profile mail` Mailpit does not start, so with the `.env.example` settings every notification fails.
 
-Run the tests (JDK 21; the MongoDB tests also need Docker):
+### Service tokens
+
+Each BFF proves who it is to the contact service with its own secret: `CONTACT_SERVICE_PUBLIC_TOKEN` and
+`CONTACT_SERVICE_STAFF_TOKEN`. Both need at least 32 characters and must differ: the contact service and the public
+BFF refuse to start otherwise. Run one of these twice and put each result in `infra/compose/.env`:
+
+```bash
+# Git Bash, Linux, macOS
+openssl rand -hex 32
+```
+
+```powershell
+# PowerShell
+$bytes = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes); -join ($bytes | ForEach-Object { $_.ToString('x2') })
+```
+
+A variable set in your shell wins over the same one in `.env`.
+
+### Tests
+
+JDK 21 on `JAVA_HOME`; the MongoDB tests also need Docker:
 
 ```bash
 ./mvnw verify
 ```
+
+- Tests run under the `tr_TR` locale (Surefire `argLine`), so Turkish-I bugs fail the build.
+- Tests tagged `mongo` (in `services/contact-service`) start MongoDB 8 with Testcontainers and run the real
+  `init.js`. Without Docker they **fail**, so a skipped test cannot look like a pass. To leave them out on purpose:
+  `./mvnw verify -DexcludedGroups=mongo`.
+
+### Container image (`infra/compose/java-app.Dockerfile`)
+
+- One Dockerfile builds every backend; the `MODULE` build argument names it, for example `apps/public-bff`.
+- The build stage uses the official Maven image instead of `./mvnw`, so the build does not depend
+  on curl or wget in the base image. Keep its Maven/JDK line in step with `.mvn/wrapper`.
+- The build context is the repo root. The root `.dockerignore` is an allow-list, and Maven needs every module's pom:
+  a new Java module must be added to both (`check-habits.mjs` checks it).
+- The image build skips tests, because they need Docker for Testcontainers.
+- The runtime does not force the Turkish locale: the code must be locale-safe on any host.
+
+### Frontend
 
 With the backend running, start the site and open <http://localhost:4321>:
 
@@ -48,7 +90,8 @@ npm ci
 npm run dev
 ```
 
-Endpoints, design decisions and configuration rules are in [`apps/public-bff/README.md`](apps/public-bff/README.md).
+Endpoints, design decisions and configuration rules are in [`apps/public-bff/README.md`](apps/public-bff/README.md)
+and [`services/contact-service/README.md`](services/contact-service/README.md).
 
 ## AI assistance
 This project is built with AI assistance (Claude Code). The agent rules are in `.github/` and `.claude/`,
@@ -58,6 +101,8 @@ and the architecture decisions are in `docs/adr/`.
 ```
 apps/public-web/ Astro + React islands
 apps/public-bff/ Spring Boot BFF of the public site
+services/        Internal backends (contact-service: messages, privacy notices, retention, email)
+libs/            Java code shared by backends (web-support)
 contracts/       OpenAPI contracts, the single source of truth for each API
 pom.xml, mvnw    Parent Maven build for all Java modules
 infra/compose/   Docker Compose for local development
@@ -78,28 +123,33 @@ Copy `infra/compose/.env.example` to `infra/compose/.env` and fill it in. Never 
 
 | Variable | Used by | Secret |
 |---|---|---|
-| `GOOGLE_PLACES_API_KEY` | BFF | yes |
-| `GOOGLE_PLACE_ID` (reviews, and the office map and directions) | BFF | no |
-| `OFFICE_NAME`, `OFFICE_ADDRESS` (required: the BFF won't start without them) | BFF | no |
-| `OFFICE_PHONE`, `OFFICE_MAP_QUERY` | BFF | no |
-| `OFFICE_OPENING_HOURS` (for example `Mo-Fr 09:00-18:00;Sa 10:00-13:00;Su closed`) | BFF | no |
-| `OFFICE_LATITUDE`, `OFFICE_LONGITUDE` (set both or neither) | BFF | no |
-| `GOOGLE_PLACES_LANGUAGE` (`tr`) | BFF | no |
-| `GOOGLE_PLACES_TIMEOUT_MS` (`3000`) | BFF | no |
-| `REVIEWS_ENABLED` (`false` until the firm approves) | BFF | no |
-| `REVIEWS_SAMPLE_DATA` (`false`; local demo only) | BFF | no |
-| `REVIEWS_CACHE_TTL` (`PT30M`) | BFF | no |
-| `GOOGLE_MAPS_EMBED_API_KEY` | BFF → `embedUrl` | public, referrer-restricted |
-| `MONGODB_URI` | BFF | yes |
-| `PRIVACY_NOTICE_CURRENT_VERSION` (`2026-12`) | BFF | no |
-| `CONTACT_RETENTION_DAYS` (`365`) | BFF, Mongo TTL | no |
-| `CONTACT_RATE_LIMIT` (`5/10m`) | BFF | no |
-| `TRUSTED_PROXIES` (`127.0.0.0/8,::1/128`) | BFF | no |
-| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` | BFF | password |
-| `MAIL_FROM` (required when `CONTACT_NOTIFY_TO` is set) | BFF | no |
-| `CONTACT_NOTIFY_TO` | BFF | no |
-| `CONTACT_NOTIFICATION_RETRY_INTERVAL` (`PT5M`) | BFF | no |
-| `CORS_ALLOWED_ORIGINS` | BFF | no |
-| `MAIL_STARTTLS_REQUIRED` (`true`; `false` in local compose, for Mailpit) | BFF | no |
+| `GOOGLE_PLACES_API_KEY` | public-bff | yes |
+| `GOOGLE_PLACE_ID` (reviews, and the office map and directions) | public-bff | no |
+| `OFFICE_NAME`, `OFFICE_ADDRESS` (required: the BFF won't start without them) | public-bff | no |
+| `OFFICE_PHONE`, `OFFICE_MAP_QUERY` | public-bff | no |
+| `OFFICE_OPENING_HOURS` (for example `Mo-Fr 09:00-18:00;Sa 10:00-13:00;Su closed`) | public-bff | no |
+| `OFFICE_LATITUDE`, `OFFICE_LONGITUDE` (set both or neither) | public-bff | no |
+| `GOOGLE_PLACES_LANGUAGE` (`tr`) | public-bff | no |
+| `GOOGLE_PLACES_TIMEOUT_MS` (`3000`) | public-bff | no |
+| `REVIEWS_ENABLED` (`false` until the firm approves) | public-bff | no |
+| `REVIEWS_SAMPLE_DATA` (`false`; local demo only) | public-bff | no |
+| `REVIEWS_CACHE_TTL` (`PT30M`) | public-bff | no |
+| `GOOGLE_MAPS_EMBED_API_KEY` | public-bff → `embedUrl` | public, referrer-restricted |
+| `MONGODB_URI` | contact-service | yes |
+| `PRIVACY_NOTICE_CURRENT_VERSION` (`2026-12`) | contact-service | no |
+| `CONTACT_RETENTION_DAYS` (`365`) | contact-service, Mongo TTL | no |
+| `CONTACT_RATE_LIMIT` (`5/10m`) | public-bff | no |
+| `TRUSTED_PROXIES` (`127.0.0.0/8,::1/128`) | public-bff | no |
+| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` | contact-service | password |
+| `MAIL_FROM` (required when `CONTACT_NOTIFY_TO` is set) | contact-service | no |
+| `CONTACT_NOTIFY_TO` | contact-service | no |
+| `CONTACT_NOTIFICATION_RETRY_INTERVAL` (`PT5M`) | contact-service | no |
+| `CORS_ALLOWED_ORIGINS` | public-bff | no |
+| `MAIL_STARTTLS_REQUIRED` (`true`; `false` in local compose, for Mailpit) | contact-service | no |
+| `CONTACT_SERVICE_PUBLIC_TOKEN` | public-bff, contact-service | yes |
+| `CONTACT_SERVICE_STAFF_TOKEN` | contact-service (the staff BFF later) | yes |
+| `CONTACT_SERVICE_URL` (`http://localhost:8082`; compose sets it itself) | public-bff | no |
+
+Compose gives each app only the variables it uses (`infra/compose/compose.yaml`): a new one must be listed there.
 
 The frontend has its own variables, described in `apps/public-web/.env.example`.

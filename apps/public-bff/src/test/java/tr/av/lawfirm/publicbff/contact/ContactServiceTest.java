@@ -57,7 +57,7 @@ class ContactServiceTest {
 
     @Test
     void toStringNeverShowsPersonalData() {
-        String text = valid().toString() + ContactServiceClient.Submission.of(valid());
+        String text = valid().toString() + ContactServiceClient.Submission.from(valid());
 
         assertThat(text).doesNotContain(NAME, EMAIL, PHONE, MESSAGE);
     }

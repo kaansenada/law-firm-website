@@ -48,6 +48,74 @@ for (const { name, copies } of LINKED_VALUES) {
   }
 }
 
+// WHY: the public BFF and the contact service validate the same fields, so their limits must not drift apart.
+function contractRules(path, schema) {
+  const block = read(path).match(new RegExp(`^    ${schema}:\\n((?:      .*\\n|\\n)+)`, 'm'))?.[1] ?? '';
+  const rules = new Map();
+  for (const [, field, body] of block.matchAll(/^        (\w+):\n((?:          .*\n)+)/gm)) {
+    const limits = body.match(/^          (?:type|format|minLength|maxLength|pattern|const): .+$/gm) ?? [];
+    rules.set(field, limits.map((line) => line.trim()).sort().join('; '));
+  }
+  rules.set('required', block.match(/^      required: (.+)$/m)?.[1]);
+  return rules;
+}
+
+function javaRules(path) {
+  const header = read(path).match(/public record \w+\(\n([\s\S]*?)\) \{/)?.[1] ?? '';
+  const lines = header.split('\n').map((line) => line.trim().replace(/,$/, ''));
+  return new Map(lines.map((line) => [line.match(/(\w+)$/)?.[1], line]));
+}
+
+const HONEYPOT = 'website';
+const CONTACT_FIELDS = ['fullName', 'email', 'phone', 'message', 'privacyNoticeRead', 'privacyNoticeVersion'];
+const SAME_FIELD_RULES = [
+  {
+    name: 'contact field limit',
+    keys: [...CONTACT_FIELDS, 'required'],
+    sides: [
+      ['contracts/public-bff.yaml', contractRules('contracts/public-bff.yaml', 'ContactRequest')],
+      ['contracts/contact-service.yaml', contractRules('contracts/contact-service.yaml', 'NewContactRequest')],
+    ],
+  },
+  {
+    name: 'contact field validation',
+    keys: CONTACT_FIELDS,
+    sides: [
+      'apps/public-bff/src/main/java/tr/av/lawfirm/publicbff/contact/ContactRequest.java',
+      'services/contact-service/src/main/java/tr/av/lawfirm/contactservice/contact/NewContactRequest.java',
+    ].map((path) => [path, javaRules(path)]),
+  },
+];
+
+for (const { name, keys, sides } of SAME_FIELD_RULES) {
+  for (const [path, rules] of sides) {
+    for (const field of keys) {
+      if (!rules.get(field)) problems.push(`${path}: "${name}" of ${field} was not found; update scripts/check-habits.mjs`);
+    }
+  }
+  const [[firstPath, first], [secondPath, second]] = sides;
+  for (const field of new Set([...first.keys(), ...second.keys()])) {
+    if (field !== HONEYPOT && first.get(field) !== second.get(field)) {
+      problems.push(`"${name}" of ${field} differs: ${firstPath} = ${first.get(field)}, ${secondPath} = ${second.get(field)}`);
+    }
+  }
+}
+
+const javaModules = [...read('pom.xml').matchAll(/<module>([^<]+)<\/module>/g)].map(([, module]) => module);
+if (javaModules.length === 0) problems.push('pom.xml: no <module> was found; update scripts/check-habits.mjs');
+
+// WHY: Maven needs every module's pom to load the reactor, so the image build has to list each one.
+for (const module of javaModules) {
+  const needed = [
+    ['infra/compose/java-app.Dockerfile', `COPY ${module}/pom.xml ${module}/pom.xml`],
+    ['.dockerignore', `!${module}/pom.xml`],
+    ['.dockerignore', `!${module}/src`],
+  ];
+  for (const [path, line] of needed) {
+    if (!read(path).split('\n').includes(line)) problems.push(`${path}: the line "${line}" is missing for Java module ${module}`);
+  }
+}
+
 // WHY: Checkstyle covers Java; this is the same rule for the frontend, which has no other linter.
 function checkCatchBlocks(path) {
   const lines = read(path).split('\n');
@@ -66,7 +134,8 @@ function sourceFiles(folder, pattern) {
     .filter((path) => pattern.test(path) && !/\.test\.tsx?$|schema\.d\.ts$/.test(path));
 }
 
-const FRAMEWORK_HOOKS = new Set(['getStaticPaths']);
+// WHY: every page and application has its own, because the framework asks for them by name.
+const FRAMEWORK_HOOKS = new Set(['getStaticPaths', 'main']);
 
 // WHY: token-based clone detectors miss three-line helpers, which are what gets copied in this project.
 function checkCopiedHelpers(paths, helperPattern) {
@@ -85,7 +154,7 @@ function checkCopiedHelpers(paths, helperPattern) {
 
 const MAX_FRONTEND_FILE_LINES = 300;
 const frontendFiles = sourceFiles('apps/public-web/src', /\.(ts|tsx|astro)$/);
-const javaFiles = sourceFiles('apps/public-bff/src/main/java', /\.java$/);
+const javaFiles = javaModules.flatMap((module) => sourceFiles(`${module}/src/main/java`, /\.java$/));
 
 for (const path of frontendFiles) {
   checkCatchBlocks(path);

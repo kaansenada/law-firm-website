@@ -53,7 +53,7 @@ public class ContactServiceClient {
                 .timeout(READ_TIMEOUT)
                 .header(HttpHeaders.AUTHORIZATION, authorization)
                 .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                .POST(HttpRequest.BodyPublishers.ofByteArray(json.writeValueAsBytes(Submission.of(request))))
+                .POST(HttpRequest.BodyPublishers.ofByteArray(json.writeValueAsBytes(Submission.from(request))))
                 .build();
         int status = statusOf(call);
         if (status == HttpStatus.CREATED.value()) {
@@ -94,7 +94,7 @@ public class ContactServiceClient {
     record Submission(String fullName, String email, String phone, String message, Boolean privacyNoticeRead,
             String privacyNoticeVersion) {
 
-        static Submission of(ContactRequest request) {
+        static Submission from(ContactRequest request) {
             return new Submission(request.fullName(), request.email(), request.phone(), request.message(),
                     request.privacyNoticeRead(), request.privacyNoticeVersion());
         }

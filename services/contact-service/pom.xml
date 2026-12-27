@@ -14,6 +14,10 @@
     <name>contact-service</name>
     <description>Internal service that owns contact requests, privacy notice records, retention and email</description>
 
+    <properties>
+        <spring-boot.run.skip>false</spring-boot.run.skip>
+    </properties>
+
     <dependencies>
         <dependency>
             <groupId>tr.av.lawfirm</groupId>

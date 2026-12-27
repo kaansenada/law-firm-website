@@ -32,6 +32,8 @@
         <maven-checkstyle-plugin.version>3.6.0</maven-checkstyle-plugin.version>
         <checkstyle.version>14.5.0</checkstyle.version>
 
+        <!-- WHY: `-am spring-boot:run` also visits the parent and the libraries, which have no application to run. -->
+        <spring-boot.run.skip>true</spring-boot.run.skip>
         <argLine>-Duser.language=tr -Duser.country=TR</argLine>
     </properties>
 
