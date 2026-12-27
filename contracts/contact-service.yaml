@@ -1,0 +1,334 @@
+openapi: 3.1.0
+info:
+  title: Contact Service API
+  version: 0.1.0
+  description: |
+    Internal API of the service that owns the contact requests. Owner: backend-bff agent.
+    Only the BFFs call it; a browser never does.
+    Every call carries `Authorization: Bearer <token>`, one token per BFF. A missing or unknown
+    token gets 401 on every path except the health check, and a known token on a call it is not
+    allowed to make gets 403.
+servers:
+  - url: http://localhost:8082
+security:
+  - callerToken: []
+
+paths:
+  /contact-requests:
+    post:
+      operationId: createContactRequest
+      summary: Store a contact request and notify the office
+      description: |
+        Allowed caller: public-bff. The caller drops bot submissions before calling.
+        A 201 means the request is stored; the email is sent in the background and retried.
+        A caller must not repeat a failed call, because the request may already be stored.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NewContactRequest' }
+            example:
+              fullName: Ayşe Yılmaz
+              email: ayse@example.com
+              phone: null
+              message: Kira sözleşmesi hakkında görüşmek istiyorum.
+              privacyNoticeRead: true
+              privacyNoticeVersion: "2026-12"
+      responses:
+        '201':
+          description: Stored
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ContactRequestCreated' }
+              example:
+                id: 6766a1b2c3d4e5f601234567
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: privacyNoticeVersion is not the current one
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              example:
+                title: Aydınlatma metni güncellendi
+                status: 409
+        '500':
+          $ref: '#/components/responses/InternalError'
+    get:
+      operationId: listContactRequests
+      summary: One page of contact requests with one status
+      description: |
+        Allowed caller: staff-bff. 20 rows per page, newest first, with the id as tie-breaker.
+        Rows carry the full message; shortening it is the caller's job.
+      parameters:
+        - name: status
+          in: query
+          required: true
+          schema: { $ref: '#/components/schemas/ContactStatus' }
+        - name: page
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 100000, default: 1 }
+      responses:
+        '200':
+          description: OK. A page past the end has no items.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ContactRequestPage' }
+              example:
+                items:
+                  - id: 6766a1b2c3d4e5f601234567
+                    fullName: Ayşe Yılmaz
+                    email: ayse@example.com
+                    phone: null
+                    message: Kira sözleşmesi hakkında görüşmek istiyorum.
+                    privacyNoticeVersion: "2026-12"
+                    createdAt: "2026-12-21T10:15:30.123Z"
+                    status: NEW
+                    notificationPending: false
+                total: 1
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /contact-requests/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ContactRequestId'
+    get:
+      operationId: getContactRequest
+      summary: One contact request
+      description: "Allowed caller: staff-bff."
+      responses:
+        '200':
+          description: OK
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ContactRequestDetail' }
+              example:
+                id: 6766a1b2c3d4e5f601234567
+                fullName: Ayşe Yılmaz
+                email: ayse@example.com
+                phone: "+90 212 555 00 00"
+                message: Kira sözleşmesi hakkında görüşmek istiyorum.
+                privacyNoticeVersion: "2026-12"
+                createdAt: "2026-12-21T10:15:30.123Z"
+                status: NEW
+                notificationPending: false
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /contact-requests/{id}/status:
+    parameters:
+      - $ref: '#/components/parameters/ContactRequestId'
+    put:
+      operationId: setContactRequestStatus
+      summary: Set the status of a contact request
+      description: |
+        Allowed caller: staff-bff. Writes only the status. Setting the status a request already
+        has is a success.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StatusChange' }
+            example:
+              status: ANSWERED
+      responses:
+        '204':
+          description: The request has this status now
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+components:
+  securitySchemes:
+    callerToken:
+      type: http
+      scheme: bearer
+      description: |
+        The secret of the calling BFF, at least 32 printable ASCII characters without spaces.
+
+  parameters:
+    ContactRequestId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string }
+
+  headers:
+    NoStore:
+      description: Always `no-store`, because the answer holds personal data.
+      schema: { type: string }
+
+  responses:
+    Invalid:
+      description: A field, parameter or body is invalid
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ValidationProblem' }
+    Unauthorized:
+      description: The token is missing or unknown
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          example:
+            title: Unauthorized
+            status: 401
+    Forbidden:
+      description: This caller may not make this call
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          example:
+            title: Forbidden
+            status: 403
+    NotFound:
+      description: No request with this id (it may have been deleted by the retention rule)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          example:
+            title: Not Found
+            status: 404
+    InternalError:
+      description: Unexpected server error, always the same generic Problem
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          example:
+            title: Beklenmeyen bir hata oluştu
+            status: 500
+            detail: Lütfen daha sonra tekrar deneyin.
+
+  schemas:
+    NewContactRequest:
+      type: object
+      additionalProperties: false
+      required: [fullName, email, message, privacyNoticeRead, privacyNoticeVersion]
+      properties:
+        fullName:
+          type: string
+          description: Leading and trailing whitespace is removed before the length checks.
+          minLength: 2
+          maxLength: 100
+        email:
+          type: string
+          description: Leading and trailing whitespace is removed before the format and length checks.
+          format: email
+          maxLength: 254
+        phone:
+          type: [string, 'null']
+          description: Optional. Digits, spaces, +, ( ) and - only. A blank phone counts as no phone.
+          pattern: '^\+?[0-9 ()\-]{7,20}$'
+        message:
+          type: string
+          description: Leading and trailing whitespace is removed before the length checks.
+          minLength: 10
+          maxLength: 2000
+        privacyNoticeRead:
+          type: boolean
+          const: true
+          description: The visitor was shown the KVKK aydınlatma metni and read it. Not açık rıza.
+        privacyNoticeVersion:
+          type: string
+          pattern: '^\d{4}-\d{2}$'
+          description: Must equal the current notice version, otherwise 409.
+
+    ContactRequestCreated:
+      type: object
+      required: [id]
+      properties:
+        id: { type: string }
+
+    ContactStatus:
+      type: string
+      enum: [NEW, ANSWERED]
+
+    StatusChange:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status: { $ref: '#/components/schemas/ContactStatus' }
+
+    ContactRequestDetail:
+      type: object
+      required: [id, fullName, email, phone, message, privacyNoticeVersion, createdAt, status, notificationPending]
+      properties:
+        id: { type: string }
+        fullName: { type: string }
+        email: { type: string }
+        phone: { type: [string, 'null'] }
+        message: { type: string }
+        privacyNoticeVersion: { type: string }
+        createdAt: { type: string, format: date-time }
+        status: { $ref: '#/components/schemas/ContactStatus' }
+        notificationPending:
+          type: boolean
+          description: True while the email to the office has not been sent yet.
+
+    ContactRequestPage:
+      type: object
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          maxItems: 20
+          items: { $ref: '#/components/schemas/ContactRequestDetail' }
+        total:
+          type: integer
+          minimum: 0
+          description: Number of requests with the asked status, over all pages.
+
+    Problem:
+      type: object
+      description: RFC 9457 Problem Details
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
+
+    ValidationProblem:
+      allOf:
+        - $ref: '#/components/schemas/Problem'
+        - type: object
+          properties:
+            errors:
+              type: array
+              items:
+                type: object
+                required: [field, code]
+                properties:
+                  field: { type: string, example: email }
+                  code: { type: string, example: INVALID_FORMAT }
+                  message: { type: string }
