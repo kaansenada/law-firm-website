@@ -6,7 +6,6 @@ import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
-import tr.av.lawfirm.publicbff.common.ExceptionTypes;
 import tr.av.lawfirm.publicbff.contact.ContactNotificationDelivery.Outcome;
 import tr.av.lawfirm.publicbff.contact.ContactRequestRepository.PendingNotification;
 
@@ -38,7 +37,7 @@ public class ContactNotificationRetry {
             retryBatch(clock.instant());
         } catch (RuntimeException ex) {
             // WHY: the scheduler would log the whole exception, and its message could quote a stored document.
-            log.warn("contact_request.notification_retry_failed type={}", ExceptionTypes.chain(ex));
+            log.warn("contact_request.notification_retry_failed type={}", MailFailures.types(ex));
         }
     }
 
@@ -69,7 +68,7 @@ public class ContactNotificationRetry {
             request = repository.findById(id);
         } catch (RuntimeException ex) {
             // WHY: one unreadable document must not block the others; if MongoDB itself is down, postponing it ends the batch.
-            log.warn("contact_request.notification_unreadable id={} type={}", id, ExceptionTypes.chain(ex));
+            log.warn("contact_request.notification_unreadable id={} type={}", id, MailFailures.types(ex));
             return Outcome.RETRY_LATER;
         }
         return request.map(delivery::deliver).orElse(Outcome.DONE);

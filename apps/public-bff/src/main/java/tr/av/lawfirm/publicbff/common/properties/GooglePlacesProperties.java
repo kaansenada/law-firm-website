@@ -9,7 +9,7 @@ import java.time.temporal.ChronoUnit;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.convert.DurationUnit;
 import org.springframework.validation.annotation.Validated;
-import tr.av.lawfirm.publicbff.common.Texts;
+import tr.av.lawfirm.websupport.Texts;
 
 @Validated
 @ConfigurationProperties(prefix = "bff.google.places")

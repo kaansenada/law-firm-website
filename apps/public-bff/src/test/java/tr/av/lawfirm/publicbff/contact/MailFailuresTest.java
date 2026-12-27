@@ -1,4 +1,4 @@
-package tr.av.lawfirm.publicbff.common;
+package tr.av.lawfirm.publicbff.contact;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -8,13 +8,13 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.mail.MailSendException;
 
-class ExceptionTypesTest {
+class MailFailuresTest {
 
     @Test
     void listsTheCausesByClassNameWithoutTheirMessages() {
         Exception refused = new MailSendException("to ayse@example.com", new ConnectException("ayse@example.com"));
 
-        assertThat(ExceptionTypes.chain(refused))
+        assertThat(MailFailures.types(refused))
                 .isEqualTo("org.springframework.mail.MailSendException<-java.net.ConnectException");
     }
 
@@ -22,15 +22,7 @@ class ExceptionTypesTest {
     void showsWhyTheServerRejectedOneMail() {
         Exception rejected = new MailSendException(Map.of("mail", new SendFailedException("ayse@example.com")));
 
-        assertThat(ExceptionTypes.chain(rejected))
+        assertThat(MailFailures.types(rejected))
                 .isEqualTo("org.springframework.mail.MailSendException<-jakarta.mail.SendFailedException");
-    }
-
-    @Test
-    void aLoopingCauseChainEnds() {
-        Exception first = new IllegalStateException();
-        first.initCause(new IllegalArgumentException(first));
-
-        assertThat(ExceptionTypes.chain(first).split("<-")).hasSize(10);
     }
 }

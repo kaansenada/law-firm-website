@@ -26,8 +26,8 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import tr.av.lawfirm.publicbff.OpenApiContract;
-import tr.av.lawfirm.publicbff.common.ClockConfig;
 import tr.av.lawfirm.publicbff.privacy.PrivacyNoticeService;
+import tr.av.lawfirm.websupport.ClockConfig;
 
 @WebMvcTest(ContactController.class)
 @Import({ContactService.class, PrivacyNoticeService.class, ClockConfig.class})

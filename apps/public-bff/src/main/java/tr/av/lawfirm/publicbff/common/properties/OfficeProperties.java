@@ -9,7 +9,7 @@ import jakarta.validation.constraints.Size;
 import java.util.List;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
-import tr.av.lawfirm.publicbff.common.Texts;
+import tr.av.lawfirm.websupport.Texts;
 
 @Validated
 @ConfigurationProperties(prefix = "bff.office")

@@ -1,4 +1,4 @@
-package tr.av.lawfirm.publicbff.common;
+package tr.av.lawfirm.websupport;
 
 public final class Texts {
 

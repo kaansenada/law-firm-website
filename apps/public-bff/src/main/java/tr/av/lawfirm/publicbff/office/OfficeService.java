@@ -9,10 +9,10 @@ import java.util.Locale;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-import tr.av.lawfirm.publicbff.common.Texts;
 import tr.av.lawfirm.publicbff.common.properties.MapsEmbedProperties;
 import tr.av.lawfirm.publicbff.common.properties.OfficeProperties;
 import tr.av.lawfirm.publicbff.common.properties.OpeningHoursEntry;
+import tr.av.lawfirm.websupport.Texts;
 
 @Service
 public class OfficeService {

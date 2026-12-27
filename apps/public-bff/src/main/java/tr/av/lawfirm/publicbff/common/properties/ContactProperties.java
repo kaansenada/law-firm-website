@@ -11,7 +11,7 @@ import java.time.Duration;
 import org.hibernate.validator.constraints.time.DurationMin;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
-import tr.av.lawfirm.publicbff.common.Texts;
+import tr.av.lawfirm.websupport.Texts;
 
 @Validated
 @ConfigurationProperties(prefix = "bff.contact")

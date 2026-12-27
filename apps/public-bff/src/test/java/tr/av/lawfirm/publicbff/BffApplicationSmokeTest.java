@@ -19,6 +19,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.mongodb.MongoDBContainer;
+import tr.av.lawfirm.websupport.ApiExceptionHandler;
 
 @SpringBootTest(properties = {"OFFICE_NAME=Örnek Hukuk Bürosu", "OFFICE_ADDRESS=Örnek Mah. No:1, İstanbul"})
 @AutoConfigureMockMvc
@@ -73,6 +74,11 @@ class BffApplicationSmokeTest {
     void theMailExecutorDoesNotReplaceSpringBootsOwnExecutorAndScheduler() {
         assertThat(context.getBean("applicationTaskExecutor")).isNotNull();
         assertThat(context.getBean(TaskScheduler.class)).isNotNull();
+    }
+
+    @Test
+    void theSharedErrorHandlerIsRegistered() {
+        assertThat(context.getBeansOfType(ApiExceptionHandler.class)).hasSize(1);
     }
 
     @Test

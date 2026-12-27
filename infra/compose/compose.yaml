@@ -25,7 +25,9 @@ services:
   public-bff:
     build:
       context: ../..
-      dockerfile: apps/public-bff/Dockerfile
+      dockerfile: infra/compose/java-app.Dockerfile
+      args:
+        MODULE: apps/public-bff
     restart: unless-stopped
     env_file: .env
     environment:

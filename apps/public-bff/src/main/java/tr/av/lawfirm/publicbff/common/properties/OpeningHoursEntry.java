@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import tr.av.lawfirm.publicbff.common.Texts;
+import tr.av.lawfirm.websupport.Texts;
 
 public record OpeningHoursEntry(List<DayOfWeek> days, LocalTime opens, LocalTime closes) {
 

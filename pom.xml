@@ -17,6 +17,7 @@
     <name>lawfirm-parent</name>
 
     <modules>
+        <module>libs/web-support</module>
         <module>apps/public-bff</module>
     </modules>
 

@@ -1,4 +1,4 @@
-package tr.av.lawfirm.publicbff.common;
+package tr.av.lawfirm.websupport;
 
 import java.time.Clock;
 import org.springframework.context.annotation.Bean;

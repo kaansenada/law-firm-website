@@ -1,4 +1,4 @@
-package tr.av.lawfirm.publicbff.common;
+package tr.av.lawfirm.websupport;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;

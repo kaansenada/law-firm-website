@@ -9,8 +9,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import tr.av.lawfirm.publicbff.common.ExceptionTypes;
 import tr.av.lawfirm.publicbff.common.properties.GooglePlacesProperties;
+import tr.av.lawfirm.websupport.ExceptionTypes;
 
 // WHY: failures are cached for at most FAILURE_TTL, so an outage does not send every visit to Google.
 @Service

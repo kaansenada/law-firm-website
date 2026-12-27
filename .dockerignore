@@ -1,5 +1,7 @@
 *
 !pom.xml
+!libs/web-support/pom.xml
+!libs/web-support/src
 !apps/public-bff/pom.xml
 !apps/public-bff/src
 **/.env

@@ -6,7 +6,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
-import tr.av.lawfirm.publicbff.common.Texts;
+import tr.av.lawfirm.websupport.Texts;
 
 public record ContactRequest(
         @NotBlank @Size(min = 2, max = 100) String fullName,

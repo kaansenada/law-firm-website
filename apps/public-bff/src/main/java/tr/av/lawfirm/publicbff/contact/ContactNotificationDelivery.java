@@ -13,7 +13,6 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.mail.MailAuthenticationException;
 import org.springframework.mail.MailSendException;
 import org.springframework.stereotype.Component;
-import tr.av.lawfirm.publicbff.common.ExceptionTypes;
 
 @Component
 public class ContactNotificationDelivery {
@@ -62,7 +61,7 @@ public class ContactNotificationDelivery {
             notifier.notifyFirm(saved);
         } catch (RuntimeException ex) {
             // WHY: the request is already stored and stays pending, so the scheduled retry sends the mail later.
-            log.warn("contact_request.notification_failed id={} type={}", saved.id(), ExceptionTypes.chain(ex));
+            log.warn("contact_request.notification_failed id={} type={}", saved.id(), MailFailures.types(ex));
             return isServerFailure(ex) ? Outcome.SERVER_UNAVAILABLE : Outcome.RETRY_LATER;
         }
         log.info("contact_request.notification_sent id={}", saved.id());
@@ -71,7 +70,7 @@ public class ContactNotificationDelivery {
             return Outcome.DONE;
         } catch (RuntimeException ex) {
             // WHY: the mail is out; the retry may send a duplicate, which is accepted.
-            log.warn("contact_request.notification_clear_failed id={} type={}", saved.id(), ExceptionTypes.chain(ex));
+            log.warn("contact_request.notification_clear_failed id={} type={}", saved.id(), MailFailures.types(ex));
             return Outcome.RETRY_LATER;
         }
     }
@@ -80,7 +79,7 @@ public class ContactNotificationDelivery {
     private static boolean isServerFailure(RuntimeException ex) {
         return ex instanceof MailAuthenticationException
                 || (ex instanceof MailSendException
-                        && (ex.getCause() != null || ExceptionTypes.contains(ex, ContactNotificationDelivery::isLostConnection)));
+                        && (ex.getCause() != null || MailFailures.anyMatches(ex, ContactNotificationDelivery::isLostConnection)));
     }
 
     private static boolean isLostConnection(Throwable failure) {
