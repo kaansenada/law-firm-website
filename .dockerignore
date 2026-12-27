@@ -2,3 +2,5 @@
 !pom.xml
 !apps/public-bff/pom.xml
 !apps/public-bff/src
+**/.env
+**/*.env
