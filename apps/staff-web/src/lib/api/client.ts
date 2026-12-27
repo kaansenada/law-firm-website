@@ -3,6 +3,7 @@ import type { components } from './schema';
 
 export type Credentials = components['schemas']['Credentials'];
 export type Session = components['schemas']['Session'];
+export type Message = components['schemas']['Message'];
 export type MessagePage = components['schemas']['MessagePage'];
 export type MessageRow = components['schemas']['MessageRow'];
 export type MessageStatus = components['schemas']['MessageStatus'];
@@ -17,6 +18,7 @@ export type Failure =
   | { kind: 'invalid' }
   | { kind: 'unauthorized' }
   | { kind: 'forbidden' }
+  | { kind: 'notFound' }
   | { kind: 'rateLimited'; retryAfterSeconds: number | null }
   | { kind: 'serverError' }
   // WHY: after a timeout or a lost connection a changing call may still have been carried out.
@@ -49,6 +51,8 @@ function failureFor(response: Response): Failure {
       return { kind: 'unauthorized' };
     case 403:
       return { kind: 'forbidden' };
+    case 404:
+      return { kind: 'notFound' };
     case 429:
       return { kind: 'rateLimited', retryAfterSeconds: parseRetryAfter(response.headers.get('Retry-After')) };
     default:
@@ -101,6 +105,21 @@ export async function listMessages(status: MessageStatus, page: number): Promise
   if (result.kind !== 'ok') return reportEndedSession(result);
   const messages = await readJson<MessagePage>(result.data);
   return Array.isArray(messages?.items) ? { kind: 'ok', data: messages } : { kind: 'serverError' };
+}
+
+function messagePath(id: string): string {
+  return `/messages/${encodeURIComponent(id)}`;
+}
+
+export async function getMessage(id: string): Promise<Result<Message>> {
+  const result = await send('GET', messagePath(id));
+  if (result.kind !== 'ok') return reportEndedSession(result);
+  const message = await readJson<Message>(result.data);
+  return message?.status ? { kind: 'ok', data: message } : { kind: 'serverError' };
+}
+
+export async function setMessageStatus(id: string, status: MessageStatus): Promise<Result> {
+  return reportEndedSession(await change('PUT', `${messagePath(id)}/status`, { status }));
 }
 
 export function logIn(credentials: Credentials): Promise<Result> {

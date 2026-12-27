@@ -22,6 +22,7 @@ function failureMessage(failure: Failure): string {
         failure.retryAfterSeconds === null ? 'bir süre' : `yaklaşık ${formatWait(failure.retryAfterSeconds)}`;
       return `Kısa sürede çok fazla giriş denemesi yapıldı. Lütfen ${wait} sonra tekrar deneyiniz.`;
     }
+    case 'notFound':
     case 'serverError':
       return SERVER_ERROR;
     case 'noAnswer':

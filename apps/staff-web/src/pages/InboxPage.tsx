@@ -6,9 +6,7 @@ import MessageRows from '../components/MessageRows';
 import Pager from '../components/Pager';
 import { listMessages, type MessagePage, type Result } from '../lib/api/client';
 import { inboxPath, readInboxAddress } from '../lib/inboxAddress';
-import { NO_ANSWER } from '../lib/messages';
-
-const SERVICE_FAILURE = 'Mesajlara şu anda ulaşılamıyor. Lütfen daha sonra tekrar deneyiniz.';
+import { NO_ANSWER, SERVICE_FAILURE } from '../lib/messages';
 
 interface Loaded {
   request: string;
@@ -79,7 +77,7 @@ export default function InboxPage() {
       )}
       {shown && !isEmpty && (
         <>
-          <MessageRows rows={shown.items} />
+          <MessageRows rows={shown.items} listPath={inboxPath(tab, page)} />
           <Pager tab={tab} page={page} pageCount={shown.pageCount} />
         </>
       )}

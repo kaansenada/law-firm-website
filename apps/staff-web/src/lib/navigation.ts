@@ -5,6 +5,15 @@ export interface LoginState {
   sessionEnded?: boolean;
 }
 
+export interface MessageLinkState {
+  list: string;
+}
+
+export function safeListPath(list: unknown): string {
+  const path = safeReturnPath(list);
+  return path.startsWith('/?') ? path : '/';
+}
+
 export function safeReturnPath(from: unknown): string {
   if (typeof from !== 'string') return '/';
   const target = new URL(from, window.location.origin);
