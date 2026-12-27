@@ -41,6 +41,23 @@ const LINKED_VALUES = [
     ],
   },
   {
+    name: 'staff site port',
+    copies: [
+      ['apps/staff-web/vite.config.ts', /const PORT = (\d+);/],
+      ['.claude/launch.json', /"staff-web",[^}]*"port": (\d+)/],
+      ['apps/staff-web/README.md', /http:\/\/localhost:(43\d\d)/],
+    ],
+  },
+  {
+    name: 'staff BFF port',
+    copies: [
+      ['apps/staff-bff/src/main/resources/application.yml', /^  port: (\d+)$/m],
+      ['apps/staff-web/vite.config.ts', /'\/api': 'http:\/\/localhost:(\d+)'/],
+      ['apps/staff-web/README.md', /http:\/\/localhost:(80\d\d)/],
+      ['infra/compose/compose.yaml', /127\.0\.0\.1:(8081):/],
+    ],
+  },
+  {
     name: 'default login attempts',
     copies: [
       ['apps/staff-bff/src/main/resources/application.yml', /STAFF_LOGIN_RATE_LIMIT:(\d+)\/\d+m\}/],
@@ -188,7 +205,7 @@ function checkCopiedHelpers(paths, helperPattern) {
 }
 
 const MAX_FRONTEND_FILE_LINES = 300;
-const frontendFiles = sourceFiles('apps/public-web/src', /\.(ts|tsx|astro)$/);
+const frontendFiles = ['apps/public-web/src', 'apps/staff-web/src'].flatMap((folder) => sourceFiles(folder, /\.(ts|tsx|astro)$/));
 const javaFiles = javaModules.flatMap((module) => sourceFiles(`${module}/src/main/java`, /\.java$/));
 
 for (const path of frontendFiles) {

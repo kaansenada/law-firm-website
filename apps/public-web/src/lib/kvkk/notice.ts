@@ -1,4 +1,4 @@
-// WHY: a new version or text also needs the server-side steps in apps/public-bff/README.md, or the BFF rejects every submit.
+// WHY: a new version or text also needs the server-side steps in services/contact-service/README.md, or the BFF rejects every submit.
 export const PRIVACY_NOTICE_VERSION = '2026-12';
 
 export const PRIVACY_NOTICE_PATH = '/kvkk-aydinlatma-metni';

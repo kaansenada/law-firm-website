@@ -6,6 +6,12 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["--prefix", "apps/public-web", "run", "dev"],
       "port": 4321
+    },
+    {
+      "name": "staff-web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "apps/staff-web", "run", "dev"],
+      "port": 4322
     }
   ]
 }
