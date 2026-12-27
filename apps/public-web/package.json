@@ -10,7 +10,7 @@
     "check": "astro check",
     "lint": "node ../../scripts/check-habits.mjs",
     "test": "vitest run",
-    "gen:api": "openapi-typescript ../../contracts/openapi.yaml -o src/lib/api/schema.d.ts"
+    "gen:api": "openapi-typescript ../../contracts/public-bff.yaml -o src/lib/api/schema.d.ts"
   },
   "dependencies": {
     "@astrojs/react": "^7.1.11",

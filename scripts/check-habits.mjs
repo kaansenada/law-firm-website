@@ -12,17 +12,17 @@ const LINKED_VALUES = [
     name: 'privacy notice version',
     copies: [
       ['apps/public-web/src/lib/kvkk/notice.ts', /PRIVACY_NOTICE_VERSION = '([^']+)'/],
-      ['bff-java/src/main/resources/application.yml', /PRIVACY_NOTICE_CURRENT_VERSION:([^}]+)\}/],
+      ['apps/public-bff/src/main/resources/application.yml', /PRIVACY_NOTICE_CURRENT_VERSION:([^}]+)\}/],
       ['infra/compose/.env.example', /^PRIVACY_NOTICE_CURRENT_VERSION=(.+)$/m],
       ['infra/compose/compose.yaml', /PRIVACY_NOTICE_CURRENT_VERSION:-([^}]+)\}/],
-      ['contracts/openapi.yaml', /privacyNoticeVersion: "([^"]+)"/],
+      ['contracts/public-bff.yaml', /privacyNoticeVersion: "([^"]+)"/],
     ],
   },
   {
     name: 'contact retention days',
     copies: [
       ['apps/public-web/src/lib/kvkk/notice.ts', /CONTACT_RETENTION_DAYS = (\d+)/],
-      ['bff-java/src/main/resources/application.yml', /CONTACT_RETENTION_DAYS:(\d+)\}/],
+      ['apps/public-bff/src/main/resources/application.yml', /CONTACT_RETENTION_DAYS:(\d+)\}/],
       ['infra/compose/compose.yaml', /CONTACT_RETENTION_DAYS:-(\d+)\}/],
       ['infra/compose/.env.example', /^CONTACT_RETENTION_DAYS=(\d+)$/m],
     ],
@@ -32,7 +32,7 @@ const LINKED_VALUES = [
     copies: [
       ['infra/compose/mongo-init/init.js', /DB_NAME = '([^']+)'/],
       ['infra/compose/.env.example', /^MONGODB_URI=mongodb:\/\/[^/]+\/(\w+)/m],
-      ['bff-java/src/main/resources/application.yml', /MONGODB_URI:mongodb:\/\/[^/]+\/(\w+)\}/],
+      ['apps/public-bff/src/main/resources/application.yml', /MONGODB_URI:mongodb:\/\/[^/]+\/(\w+)\}/],
     ],
   },
 ];
@@ -84,7 +84,7 @@ function checkCopiedHelpers(paths, helperPattern) {
 
 const MAX_FRONTEND_FILE_LINES = 300;
 const frontendFiles = sourceFiles('apps/public-web/src', /\.(ts|tsx|astro)$/);
-const javaFiles = sourceFiles('bff-java/src/main/java', /\.java$/);
+const javaFiles = sourceFiles('apps/public-bff/src/main/java', /\.java$/);
 
 for (const path of frontendFiles) {
   checkCatchBlocks(path);
