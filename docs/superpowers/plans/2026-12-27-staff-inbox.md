@@ -32,7 +32,8 @@ Small tasks, done one at a time. Each has one owner and one commit, builds and p
 | 1 | backend-bff | Open issues: the token strength rule moves to `libs/web-support`; `check-habits.mjs` compares every notice version in each contract | A changed version makes the check fail |
 | 2 | backend-bff | `contracts/staff-bff.yaml` with examples | Lint has 0 errors |
 | 3 | backend-bff | The rate limiter, its setting and the shared part of the contact-service client move to `libs/web-support`, with their tests | The public BFF behaves as before and gains no dependency |
-| 4 | backend-bff | `apps/staff-bff` starts: module, settings, login, session, CSRF, login limit | Login works in tests in the real order; every other path needs a session |
+| 4a | backend-bff | `apps/staff-bff` starts: module, settings with startup checks, everything closed by default, `GET /session` with the CSRF cookie | It refuses to start with bad settings; every other path gives 401 |
+| 4b | backend-bff | Login, logout and the login limit | Login works in tests in the real order: `GET /session`, then login |
 | 5 | backend-bff | List, message and status calls | Real answers match both contracts; service failures give 502 |
 | 6 | backend-bff | Compose, `.env.example`, page size as a linked value, READMEs with a hash command that keeps the password out of the shell history | The container starts with only its own settings |
 | 7 | frontend | `apps/staff-web` starts: Vite, types from the contract, login and logout, CI job, `launch.json`, `check-habits.mjs`. Also corrects the comment in `apps/public-web/src/lib/kvkk/notice.ts:1` | Login works in the browser |
