@@ -13,6 +13,9 @@ import org.springframework.http.HttpHeaders;
 // WHY: nothing here retries, and the JDK client repeats only a GET: a repeated submit could store a request twice.
 public final class ContactServiceConnection {
 
+    public static final String URL_PATTERN = "^https?://[A-Za-z0-9.\\-]+(:\\d{1,5})?$";
+    public static final String URL_MESSAGE = "CONTACT_SERVICE_URL must look like http://contact-service:8082";
+
     static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(1);
     // WHY: below the 15 s the public site waits, so the visitor still gets the error message.
     public static final Duration READ_TIMEOUT = Duration.ofSeconds(5);

@@ -10,6 +10,7 @@ import com.atlassian.oai.validator.report.LevelResolver;
 import com.atlassian.oai.validator.report.SimpleValidationReportFormat;
 import com.atlassian.oai.validator.report.ValidationReport;
 import java.io.UnsupportedEncodingException;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import org.springframework.http.MediaType;
@@ -35,6 +36,13 @@ public final class ContractValidator {
     public void assertResponseMatches(String path, Request.Method method, MockHttpServletResponse response)
             throws UnsupportedEncodingException {
         assertNoErrors(validatorFor(response.getStatus()).validateResponse(path, method, toSimple(response)));
+    }
+
+    public void assertResponseMatches(String path, Request.Method method, HttpResponse<String> response) {
+        SimpleResponse.Builder builder = SimpleResponse.Builder.status(response.statusCode())
+                .withBody(response.body());
+        response.headers().map().forEach((name, values) -> builder.withHeader(name, values));
+        assertNoErrors(validatorFor(response.statusCode()).validateResponse(path, method, builder.build()));
     }
 
     public void assertMatches(SimpleRequest request, MockHttpServletResponse response)

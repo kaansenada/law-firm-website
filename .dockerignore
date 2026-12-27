@@ -4,6 +4,8 @@
 !libs/web-support/src
 !apps/public-bff/pom.xml
 !apps/public-bff/src
+!apps/staff-bff/pom.xml
+!apps/staff-bff/src
 !services/contact-service/pom.xml
 !services/contact-service/src
 **/.env

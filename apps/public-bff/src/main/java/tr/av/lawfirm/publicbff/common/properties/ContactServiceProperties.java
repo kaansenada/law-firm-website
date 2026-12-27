@@ -5,13 +5,14 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
+import tr.av.lawfirm.websupport.ContactServiceConnection;
 import tr.av.lawfirm.websupport.ServiceTokens;
 
 @Validated
 @ConfigurationProperties(prefix = "bff.contact-service")
 public record ContactServiceProperties(
-        @NotBlank @Pattern(regexp = "^https?://[A-Za-z0-9.\\-]+(:\\d{1,5})?$",
-                message = "CONTACT_SERVICE_URL must look like http://contact-service:8082") String url,
+        @NotBlank @Pattern(regexp = ContactServiceConnection.URL_PATTERN,
+                message = ContactServiceConnection.URL_MESSAGE) String url,
         String token) {
 
     // WHY: a method, not a field annotation, because a failed field annotation prints the rejected value.
