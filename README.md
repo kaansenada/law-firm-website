@@ -1,10 +1,11 @@
 # Law Firm Website
 
-A Turkish law firm website: an Astro site, its Spring Boot Backend-for-Frontend (BFF) and an internal contact
-service with MongoDB.
+A Turkish law firm website with two frontends, each with its own Spring Boot Backend-for-Frontend (BFF): the public
+Astro site and a React inbox where the office reads the contact form messages. An internal contact service with MongoDB
+owns the messages.
 It is also a learning project in contract-first, multi-agent development.
 
-**Status:** the public site, its BFF and the contact service are complete. A staff inbox with its own BFF is planned.
+**Status:** complete for local use. It is a learning and portfolio project and is not published.
 
 ## Features
 - **Contact form API:** validation, honeypot, per-IP rate limiting and email notification. Requests are stored
@@ -12,19 +13,23 @@ It is also a learning project in contract-first, multi-agent development.
 - **Privacy (KVKK):** requests are deleted automatically after the retention period, and logs hold no personal data.
 - **Google reviews API:** a cached Google Places client that degrades gracefully when Google is unavailable.
 - **Office API:** address, map embed and directions data from validated configuration.
+- **Staff inbox:** login with a session, CSRF protection and a limit on attempts; message list with previews; messages marked
+  as answered.
 - **Contract-first:** requests and responses are tested against the OpenAPI contract.
 
 ## Architecture
 ```
-Browser -> public-web (Astro) -> public-bff -> contact-service -> MongoDB
-                                    |                          -> SMTP server
+Visitor -> public-web (Astro) -> public-bff -> contact-service -> MongoDB
+                                    |              ^           -> SMTP server
+                                    |              |
+                                    |          staff-bff <- staff-web (React) <- Office
                                     -> Google Places API
 ```
-The public BFF can submit a contact request but never read one, and has no database or mail access. The contact
-service is not reachable from the browser: compose publishes no port for it, and every call needs the secret token
-of a BFF.
+The public BFF can submit a contact request but never read one; only the staff BFF can read, for a logged-in user.
+Neither has database or mail access. The contact service is not reachable from the browser: compose publishes no port
+for it, and every call needs the secret token of a BFF.
 
-**Stack:** Java 21, Spring Boot 4, Astro 7, React 19, TypeScript, MongoDB 8, Caffeine, Bucket4j, JUnit 5, Mockito, Testcontainers, WireMock, Docker Compose
+**Stack:** Java 21, Spring Boot 4, Spring Security, Astro 7, React 19, Vite, TypeScript, MongoDB 8, Caffeine, Bucket4j, JUnit 5, Mockito, Testcontainers, WireMock, Docker Compose
 
 ## Quick start
 Docker is the only requirement for running the backend.
@@ -84,15 +89,18 @@ JDK 21 on `JAVA_HOME`; the MongoDB tests also need Docker:
 - The image build skips tests, because they need Docker for Testcontainers.
 - The runtime does not force the Turkish locale: the code must be locale-safe on any host.
 
-### Frontend
+### Frontends
 
-With the backend running, start the site and open <http://localhost:4321>:
+With the backend running, start the public site and open <http://localhost:4321>:
 
 ```bash
 cd apps/public-web
 npm ci
 npm run dev
 ```
+
+The staff inbox starts the same way in `apps/staff-web`, on <http://localhost:4322>
+([`apps/staff-web/README.md`](apps/staff-web/README.md)).
 
 Endpoints, design decisions and configuration rules are in [`apps/public-bff/README.md`](apps/public-bff/README.md),
 [`apps/staff-bff/README.md`](apps/staff-bff/README.md)
@@ -106,6 +114,8 @@ and the architecture decisions are in `docs/adr/`.
 ```
 apps/public-web/ Astro + React islands
 apps/public-bff/ Spring Boot BFF of the public site
+apps/staff-web/  React + Vite staff inbox
+apps/staff-bff/  Spring Boot BFF of the staff inbox
 services/        Internal backends (contact-service: messages, privacy notices, retention, email)
 libs/            Java code shared by backends (web-support)
 contracts/       OpenAPI contracts, the single source of truth for each API
@@ -120,7 +130,7 @@ scripts/         Repo-wide checks (`check-habits.mjs`, push hook test)
 
 ## Development prerequisites
 - JDK 21, Maven 3.9+
-- Node.js 22.23.4 or newer (for the frontend)
+- Node.js 22.23.4 or newer (for the frontends)
 - Docker
 
 ## Environment variables
@@ -160,4 +170,4 @@ Copy `infra/compose/.env.example` to `infra/compose/.env` and fill it in. Never 
 
 Compose gives each app only the variables it uses (`infra/compose/compose.yaml`): a new one must be listed there.
 
-The frontend has its own variables, described in `apps/public-web/.env.example`.
+The public site has its own variables, described in `apps/public-web/.env.example`.

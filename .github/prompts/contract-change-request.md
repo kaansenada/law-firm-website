@@ -1,6 +1,6 @@
 # Prompt: Contract change request (frontend → backend)
 
-The frontend fills this in when it needs data that `contracts/public-bff.yaml` does not provide.
+The frontend fills this in when it needs data that its site's contract in `contracts/` does not provide.
 The coordinator passes it to the backend-bff agent. The frontend waits; it does not work
 around the gap.
 

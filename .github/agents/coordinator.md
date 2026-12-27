@@ -23,7 +23,7 @@ except under the small-fix exception in `CLAUDE.md`.
 | `.github/`, `docs/adr/`, `docs/reviews/` | coordinator |
 
 ## Handoff rules
-1. **Backend → Frontend:** only through `contracts/public-bff.yaml` plus a handoff note
+1. **Backend → Frontend:** only through the site's contract in `contracts/` plus a handoff note
    (`.github/hooks/post-task-handoff.md`).
 2. **Frontend → Backend:** only through `.github/prompts/contract-change-request.md`.
 3. **Coordinator → BA:** only a review packet. Never code, file names, API responses or logs.

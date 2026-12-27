@@ -24,5 +24,5 @@ A breaking change needs an ADR and a coordinated release of backend and frontend
 After `/api/v1` is public, it needs a new version path instead.
 
 ## Frontend types
-`npx openapi-typescript ../../contracts/public-bff.yaml -o src/lib/api/schema.d.ts`
+`npm run gen:api` in the site's folder; each site generates from the contract of its own BFF.
 The generated file is never edited by hand.

@@ -31,4 +31,9 @@ Until now the public BFF stored the messages itself, so the program that faces e
 - A timeout can show an error although the message was stored. A visitor who sends it again then creates a duplicate, which is accepted.
 - A field limit changes in both contracts and both backends.
 - Tokens are fixed values in the configuration. Replacing one means restarting the service and that BFF together.
-- The staff BFF does not exist yet; the service already has its calls and its token.
+- The staff inbox has one shared account from the configuration, so the logs cannot say which person opened a message.
+- Staff sessions live in the memory of one staff BFF: a restart logs the office out, and a second copy would need a shared store.
+- The two sites share styles and a few helpers by importing them from `apps/public-web`. A change there reaches both; a shared
+  package is worth it once more than that is shared.
+- Browsers share `localhost` cookies across ports, so the staff cookie also reaches the public BFF, which ignores it. Separate
+  host names would end that if the site were ever published.

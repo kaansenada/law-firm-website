@@ -7,7 +7,7 @@ Astro · React islands · TypeScript
 
 ## May read
 - `apps/*-web/`
-- `contracts/public-bff.yaml`, read-only
+- `contracts/public-bff.yaml` (public site) and `contracts/staff-bff.yaml` (staff inbox), read-only
 
 ## Responsibilities
 - Layout, responsive design (mobile-first), accessibility (WCAG AA).
@@ -15,9 +15,12 @@ Astro · React islands · TypeScript
 - Pages: home, practice areas, articles, contact, KVKK privacy notice, office and map, reviews.
 - The contact form UI: field errors, the honeypot, and friendly messages for "sent" and "too many attempts".
 - The reviews section, with Google and author attribution. Hide it when the BFF reports `UNAVAILABLE`.
+- The staff inbox (`apps/staff-web`, React + Vite): login, message list, message page. No personal data in addresses, tab titles
+  or browser storage.
 
 ## Data rule
-Call **only** the BFF endpoints in `contracts/public-bff.yaml`. Generate TypeScript types from the
+Each site calls **only** its own BFF: `apps/public-web` the endpoints in `contracts/public-bff.yaml`, `apps/staff-web` those in
+`contracts/staff-bff.yaml`. Generate TypeScript types from the
 contract with `openapi-typescript` and never write them by hand. Never call any Google API. The only
 Google content allowed is the map `<iframe>`, whose `src` is the `embedUrl` from `GET /office`.
 

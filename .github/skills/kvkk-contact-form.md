@@ -27,7 +27,7 @@ Checkbox text: *"[Aydınlatma Metni](/kvkk-aydinlatma-metni)'ni okudum."*
 ## Retention and logs
 - Delete requests after `CONTACT_RETENTION_DAYS` (MongoDB TTL index).
 - Never log name, email, phone or message text.
-- The public BFF can submit a message but never read one.
+- The public BFF can submit a message but never read one. Only a logged-in staff session reads messages, through the staff BFF.
 - Email notifications to the firm contain the message. Treat the mailbox as a place where data is stored.
 
 ## Hosting
