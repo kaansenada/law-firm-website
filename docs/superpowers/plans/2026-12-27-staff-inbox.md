@@ -6,7 +6,7 @@ The public site, its API and the contact service's API do not change.
 **Spec:** `docs/superpowers/specs/2026-12-27-staff-inbox-and-two-bffs-design.md`, section "Step 3". It is binding; this plan only
 settles what it leaves open.
 
-**Owners:** `backend-bff` does parts 1–4, `frontend` part 5, the coordinator part 6. One commit per part, every commit building and passing.
+**Owners:** `backend-bff` does tasks 1–6, `frontend` 7–9, the coordinator 10–11.
 
 ## Decisions
 | Topic | Decision |
@@ -24,16 +24,22 @@ settles what it leaves open.
 | Site look | Imports the public site's `tokens.css` and uses the same font package, so colours have one source |
 | Content security policy | One value in the Vite config, sent as a header by `vite preview`; the dev server needs inline scripts and goes without it |
 
-## Parts
-1. **Open issues first:** the token strength rule moves to `libs/web-support`; `check-habits.mjs` compares every notice version in each contract.
-2. **Contract:** `contracts/staff-bff.yaml`, with examples, linted.
-3. **Shared code and staff BFF:** the rate limiter and its setting move to `libs/web-support` with their tests, as does what the two
-   contact-service clients share. Then `apps/staff-bff` with its tests.
-4. **Compose, checks, READMEs:** the staff BFF gets only its own settings; `.env.example` leaves the username and hash empty; the README shows
-   how to make the hash without the password reaching the shell history; the page size is a linked value.
-5. **`apps/staff-web`:** React and Vite, types generated from the contract, tests; CI job, `launch.json` and `check-habits.mjs` cover it.
-   Also corrects the comment in `apps/public-web/src/lib/kvkk/notice.ts:1`.
-6. **Coordinator:** ADR 0006, `.github/` rules, root README, real-stack test, business analyst review, code review.
+## Tasks
+Small tasks, done one at a time. Each has one owner and one commit, builds and passes on its own, and is reported before the next one starts.
+
+| # | Owner | Task | Done when |
+|---|---|---|---|
+| 1 | backend-bff | Open issues: the token strength rule moves to `libs/web-support`; `check-habits.mjs` compares every notice version in each contract | A changed version makes the check fail |
+| 2 | backend-bff | `contracts/staff-bff.yaml` with examples | Lint has 0 errors |
+| 3 | backend-bff | The rate limiter, its setting and the shared part of the contact-service client move to `libs/web-support`, with their tests | The public BFF behaves as before and gains no dependency |
+| 4 | backend-bff | `apps/staff-bff` starts: module, settings, login, session, CSRF, login limit | Login works in tests in the real order; every other path needs a session |
+| 5 | backend-bff | List, message and status calls | Real answers match both contracts; service failures give 502 |
+| 6 | backend-bff | Compose, `.env.example`, page size as a linked value, READMEs with a hash command that keeps the password out of the shell history | The container starts with only its own settings |
+| 7 | frontend | `apps/staff-web` starts: Vite, types from the contract, login and logout, CI job, `launch.json`, `check-habits.mjs`. Also corrects the comment in `apps/public-web/src/lib/kvkk/notice.ts:1` | Login works in the browser |
+| 8 | frontend | Message list: tabs, paging, empty and error states | Checked at 375 px and 1440 px |
+| 9 | frontend | Message page: links, status change, deleted message, expired session | Checked at 375 px and 1440 px |
+| 10 | coordinator | ADR 0006, `.github/` rules, root README | Rules name both sites and both contracts |
+| 11 | coordinator | Real-stack test, business analyst review, code review | "Done when" below holds |
 
 ## Review focus: what could go wrong unnoticed
 1. Spring Security creates the CSRF token lazily, so the first login has no token and fails. Test the real order: `GET /session`, then login.
