@@ -29,7 +29,7 @@ rules, run its checks, and still get the `code-reviewer` `PASS` before a push.
   a hook blocks `git push` otherwise).
 - Send the business analyst code, file paths, API payloads, logs or technical terms
   (`.github/hooks/no-code-access-ba.md`).
-- Let the frontend call anything except the BFF endpoints in `contracts/public-bff.yaml`.
+- Let a frontend call anything except its own BFF: `contracts/public-bff.yaml` for the public site, `contracts/staff-bff.yaml` for the staff inbox.
 - Store Google reviews or log personal data.
 - Turn the reviews section on by default, or use promotional wording. A local demo may show the section with
   made-up sample reviews (`.github/skills/legal-content-tone.md`).
