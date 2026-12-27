@@ -131,8 +131,9 @@ export interface components {
             createdAt: string;
             /**
              * @description The start of the message on one line: each run of whitespace becomes one space.
-             *     At most 100 Unicode code points, never cutting a character or emoji in half.
-             *     No ellipsis is added.
+             *     A message of at most 100 Unicode code points is given whole. A longer one is shortened to end
+             *     at a whole word, followed by `…`; the two together are at most 100 code points. A word too long
+             *     for that is cut between characters. No character or emoji is cut in half.
              */
             preview: string;
         };

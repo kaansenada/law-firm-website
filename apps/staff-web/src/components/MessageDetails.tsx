@@ -43,7 +43,7 @@ export default function MessageDetails({ message, isChanging, onChangeStatus, he
           </a>
         )}
       </p>
-      {!isAnswered && <p className="message__hint">Yanıtladıktan sonra mesajı işaretlemeyi unutmayın.</p>}
+      {!isAnswered && <p className="message__hint">Yanıtladıktan sonra mesajı işaretlemeyi unutmayınız.</p>}
       <p className="message__text">{message.message}</p>
       <button type="button" className="button button--outline" onClick={onChangeStatus} disabled={isChanging}>
         {isChanging ? 'Kaydediliyor…' : changeLabel}

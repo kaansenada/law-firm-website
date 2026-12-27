@@ -84,7 +84,7 @@ describe('a message', () => {
     renderApp(ADDRESS);
     await screen.findByRole('heading', { name: 'Örnek Kişi' });
 
-    expect(screen.queryByText('Yanıtladıktan sonra mesajı işaretlemeyi unutmayın.') !== null).toBe(reminded);
+    expect(screen.queryByText('Yanıtladıktan sonra mesajı işaretlemeyi unutmayınız.') !== null).toBe(reminded);
   });
 
   it('goes back to the tab and page the user came from', async () => {
