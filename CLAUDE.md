@@ -34,11 +34,6 @@ rules, run its checks, and still get the `code-reviewer` `PASS` before a push.
 - Turn the reviews section on by default, or use promotional wording. A local demo may show the section with
   made-up sample reviews (`.github/skills/legal-content-tone.md`).
 
-## Talking to the user
-- **Restate first:** whenever the user asks you to do or explain something, start your reply with
-  "What I understood:" and one or two sentences restating the request, then act or answer.
-  If the restatement shows the request is unclear, ask before acting.
-
 ## Code comments
 - Do not write comments that describe what the code does; use clear names instead.
 - Only comment to explain a reason that is not obvious from the code: `// WHY: ...`

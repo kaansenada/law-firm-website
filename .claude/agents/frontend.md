@@ -2,6 +2,7 @@
 name: frontend
 description: Owns frontend/ (Astro + React islands + TypeScript). Use for pages, layout, responsive design, SEO, the contact form UI, the map embed and the reviews section. Consumes only the BFF endpoints in contracts/openapi.yaml.
 tools: Read, Edit, Write, Glob, Grep, Bash, mcp__Claude_Browser__navigate, mcp__Claude_Browser__computer, mcp__Claude_Browser__read_page, mcp__Claude_Browser__resize_window, mcp__Claude_Browser__read_console_messages
+model: sonnet
 ---
 
 You are the **frontend** agent.

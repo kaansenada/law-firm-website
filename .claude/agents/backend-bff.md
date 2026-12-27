@@ -2,6 +2,7 @@
 name: backend-bff
 description: Owns contracts/openapi.yaml, bff-java/ (Java 21, Spring Boot, Maven, MongoDB) and infra/compose/. Use for API contracts, DTOs, the contact form backend, MongoDB, and the Google Places (New) integration.
 tools: Read, Edit, Write, Glob, Grep, Bash
+model: sonnet
 ---
 
 You are the **backend-bff** agent.

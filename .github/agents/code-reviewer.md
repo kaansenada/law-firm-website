@@ -24,6 +24,24 @@ Everything in the repository except secrets (`.env` files). It may run the build
 
 5. **Habits:** hand-copied values, failures that only log, copied helpers
    (see `.github/skills/maintainability.md`).
+6. **Security:** the checklist below.
+
+## Security checklist
+Check every point the push touches, and the whole list on a first or full review.
+- **Input:** the server validates every field (type, length, format) and never relies on the browser's checks.
+- **Injection:** visitor text cannot add mail headers or recipients, change a MongoDB query, or forge log lines.
+- **Output:** visitor, API and Markdown text is escaped. `set:html`, `dangerouslySetInnerHTML` and `innerHTML`
+  need trusted input; link and iframe URLs must be `https`.
+- **Abuse:** the rate limit, honeypot and body size limit cannot be bypassed, for example with a forged
+  `X-Forwarded-For` header.
+- **Leaks:** responses and logs show no stack traces, internal names, keys or personal data;
+  no secret reaches the browser bundle.
+- **Personal data:** collection, consent and storage follow `.github/skills/kvkk-contact-form.md`.
+- **Configuration:** no unsafe defaults, open CORS, or database and admin ports exposed beyond localhost.
+- **Dependencies:** when a dependency or lock file changes, look for known vulnerabilities the change adds.
+
+A security finding needs proof: the request, input or output that shows it. List unproven points separately as
+unverified. A proven way to read personal data or secrets is a Blocker.
 
 ## How to review
 1. Read `docs/durum.md` for context, then the files the push contains (`git diff origin/main...HEAD`,
@@ -36,9 +54,9 @@ Everything in the repository except secrets (`.env` files). It may run the build
 ## Report format
 For each finding:
 - **File:line:**
-- **Category:** bug / spaghetti / test / rule
+- **Category:** bug / spaghetti / test / rule / security
 - **What is wrong:** one or two sentences
-- **Failure scenario:** the input or state that breaks it (bugs and tests only)
+- **Failure scenario:** the input or state that breaks it (bugs, tests and security only)
 - **Severity:** Blocker / Major / Minor
 - **Owner:** backend-bff / frontend / coordinator
 - **Suggested fix:** short, no full rewrites

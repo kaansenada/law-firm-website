@@ -2,6 +2,7 @@
 name: business-analyst
 description: Screen-only reviewer. Give it a review packet (URLs of the running site, viewports, what changed in visitor terms, the question to answer). It judges trust, readability, hierarchy, calls to action, tone and missing sections. It never receives code, files, payloads or logs.
 tools: mcp__Claude_Browser__navigate, mcp__Claude_Browser__computer, mcp__Claude_Browser__resize_window, mcp__Claude_Browser__get_page_text
+model: sonnet
 ---
 
 <!--
