@@ -31,7 +31,7 @@ Docker is the only requirement for running the backend.
 
 ```bash
 cp infra/compose/.env.example infra/compose/.env
-# WHY: set both tokens in infra/compose/.env before starting (see "Service tokens" below).
+# WHY: before starting, set both tokens (see "Service tokens" below) and the staff account in infra/compose/.env.
 docker compose -f infra/compose/compose.yaml --profile mail up --build
 ```
 
@@ -39,11 +39,15 @@ Then open <http://localhost:8080/api/v1/office>. The office data in `.env.exampl
 Contact form notifications go to the local Mailpit inbox at <http://localhost:8025>. Without
 `--profile mail` Mailpit does not start, so with the `.env.example` settings every notification fails.
 
+The staff BFF listens on <http://localhost:8081> and needs `STAFF_USERNAME` and `STAFF_PASSWORD_HASH`;
+[`apps/staff-bff/README.md`](apps/staff-bff/README.md) shows how to make the hash. While either is empty it keeps
+restarting with a message naming it, and the public site is not affected.
+
 ### Service tokens
 
 Each BFF proves who it is to the contact service with its own secret: `CONTACT_SERVICE_PUBLIC_TOKEN` and
-`CONTACT_SERVICE_STAFF_TOKEN`. Both need at least 32 characters and must differ: the contact service and the public
-BFF refuse to start otherwise. Run one of these twice and put each result in `infra/compose/.env`:
+`CONTACT_SERVICE_STAFF_TOKEN`. Both need at least 32 characters and must differ: the contact service and the BFFs
+refuse to start otherwise. Run one of these twice and put each result in `infra/compose/.env`:
 
 ```bash
 # Git Bash, Linux, macOS
@@ -90,7 +94,8 @@ npm ci
 npm run dev
 ```
 
-Endpoints, design decisions and configuration rules are in [`apps/public-bff/README.md`](apps/public-bff/README.md)
+Endpoints, design decisions and configuration rules are in [`apps/public-bff/README.md`](apps/public-bff/README.md),
+[`apps/staff-bff/README.md`](apps/staff-bff/README.md)
 and [`services/contact-service/README.md`](services/contact-service/README.md).
 
 ## AI assistance
@@ -139,7 +144,7 @@ Copy `infra/compose/.env.example` to `infra/compose/.env` and fill it in. Never 
 | `PRIVACY_NOTICE_CURRENT_VERSION` (`2026-12`) | contact-service | no |
 | `CONTACT_RETENTION_DAYS` (`365`) | contact-service, Mongo TTL | no |
 | `CONTACT_RATE_LIMIT` (`5/10m`) | public-bff | no |
-| `TRUSTED_PROXIES` (`127.0.0.0/8,::1/128`) | public-bff | no |
+| `TRUSTED_PROXIES` (`127.0.0.0/8,::1/128`) | public-bff, staff-bff | no |
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` | contact-service | password |
 | `MAIL_FROM` (required when `CONTACT_NOTIFY_TO` is set) | contact-service | no |
 | `CONTACT_NOTIFY_TO` | contact-service | no |
@@ -147,8 +152,11 @@ Copy `infra/compose/.env.example` to `infra/compose/.env` and fill it in. Never 
 | `CORS_ALLOWED_ORIGINS` | public-bff | no |
 | `MAIL_STARTTLS_REQUIRED` (`true`; `false` in local compose, for Mailpit) | contact-service | no |
 | `CONTACT_SERVICE_PUBLIC_TOKEN` | public-bff, contact-service | yes |
-| `CONTACT_SERVICE_STAFF_TOKEN` | contact-service (the staff BFF later) | yes |
-| `CONTACT_SERVICE_URL` (`http://localhost:8082`; compose sets it itself) | public-bff | no |
+| `CONTACT_SERVICE_STAFF_TOKEN` | staff-bff, contact-service | yes |
+| `CONTACT_SERVICE_URL` (`http://localhost:8082`; compose sets it itself) | public-bff, staff-bff | no |
+| `STAFF_USERNAME` (required by the staff BFF) | staff-bff | no |
+| `STAFF_PASSWORD_HASH` (required by the staff BFF; bcrypt, in single quotes) | staff-bff | yes |
+| `STAFF_LOGIN_RATE_LIMIT` (`5/10m`) | staff-bff | no |
 
 Compose gives each app only the variables it uses (`infra/compose/compose.yaml`): a new one must be listed there.
 

@@ -30,6 +30,35 @@ const LINKED_VALUES = [
     ],
   },
   {
+    name: 'inbox page size',
+    copies: [
+      ['services/contact-service/src/main/java/tr/av/lawfirm/contactservice/contact/ContactRequestService.java', /PAGE_SIZE = (\d+);/],
+      ['apps/staff-bff/src/main/java/tr/av/lawfirm/staffbff/message/MessagePage.java', /PAGE_SIZE = (\d+);/],
+      ['contracts/contact-service.yaml', /maxItems: (\d+)/],
+      ['contracts/contact-service.yaml', /(\d+) rows per page/],
+      ['contracts/staff-bff.yaml', /maxItems: (\d+)/],
+      ['contracts/staff-bff.yaml', /(\d+) rows per page/],
+    ],
+  },
+  {
+    name: 'default login attempts',
+    copies: [
+      ['apps/staff-bff/src/main/resources/application.yml', /STAFF_LOGIN_RATE_LIMIT:(\d+)\/\d+m\}/],
+      ['infra/compose/.env.example', /^STAFF_LOGIN_RATE_LIMIT=(\d+)\/\d+m$/m],
+      ['contracts/staff-bff.yaml', /At most (\d+) attempts per/],
+      ['README.md', /`STAFF_LOGIN_RATE_LIMIT` \(`(\d+)\/\d+m`\)/],
+    ],
+  },
+  {
+    name: 'default login limit minutes',
+    copies: [
+      ['apps/staff-bff/src/main/resources/application.yml', /STAFF_LOGIN_RATE_LIMIT:\d+\/(\d+)m\}/],
+      ['infra/compose/.env.example', /^STAFF_LOGIN_RATE_LIMIT=\d+\/(\d+)m$/m],
+      ['contracts/staff-bff.yaml', /attempts per (\d+) minutes/],
+      ['README.md', /`STAFF_LOGIN_RATE_LIMIT` \(`\d+\/(\d+)m`\)/],
+    ],
+  },
+  {
     name: 'MongoDB database name',
     copies: [
       ['infra/compose/mongo-init/init.js', /DB_NAME = '([^']+)'/],

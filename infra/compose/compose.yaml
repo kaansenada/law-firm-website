@@ -59,6 +59,27 @@ services:
       contact-service:
         condition: service_started
 
+  staff-bff:
+    build:
+      context: ../..
+      dockerfile: infra/compose/java-app.Dockerfile
+      args:
+        MODULE: apps/staff-bff
+    restart: unless-stopped
+    environment:
+      CONTACT_SERVICE_URL: http://contact-service:8082
+      CONTACT_SERVICE_STAFF_TOKEN:
+      STAFF_USERNAME:
+      STAFF_PASSWORD_HASH:
+      STAFF_LOGIN_RATE_LIMIT:
+      TRUSTED_PROXIES:
+    ports:
+      - "127.0.0.1:8081:8081"
+    depends_on:
+      # WHY: not service_healthy: the office can log in and sees an error message while the contact service is down.
+      contact-service:
+        condition: service_started
+
   # WHY: no ports: only the other containers may reach it.
   contact-service:
     build:
