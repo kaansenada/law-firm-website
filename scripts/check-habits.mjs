@@ -11,7 +11,7 @@ const LINKED_VALUES = [
   {
     name: 'privacy notice version',
     copies: [
-      ['frontend/src/lib/kvkk/notice.ts', /PRIVACY_NOTICE_VERSION = '([^']+)'/],
+      ['apps/public-web/src/lib/kvkk/notice.ts', /PRIVACY_NOTICE_VERSION = '([^']+)'/],
       ['bff-java/src/main/resources/application.yml', /PRIVACY_NOTICE_CURRENT_VERSION:([^}]+)\}/],
       ['infra/compose/.env.example', /^PRIVACY_NOTICE_CURRENT_VERSION=(.+)$/m],
       ['infra/compose/compose.yaml', /PRIVACY_NOTICE_CURRENT_VERSION:-([^}]+)\}/],
@@ -21,7 +21,7 @@ const LINKED_VALUES = [
   {
     name: 'contact retention days',
     copies: [
-      ['frontend/src/lib/kvkk/notice.ts', /CONTACT_RETENTION_DAYS = (\d+)/],
+      ['apps/public-web/src/lib/kvkk/notice.ts', /CONTACT_RETENTION_DAYS = (\d+)/],
       ['bff-java/src/main/resources/application.yml', /CONTACT_RETENTION_DAYS:(\d+)\}/],
       ['infra/compose/compose.yaml', /CONTACT_RETENTION_DAYS:-(\d+)\}/],
       ['infra/compose/.env.example', /^CONTACT_RETENTION_DAYS=(\d+)$/m],
@@ -83,7 +83,7 @@ function checkCopiedHelpers(paths, helperPattern) {
 }
 
 const MAX_FRONTEND_FILE_LINES = 300;
-const frontendFiles = sourceFiles('frontend/src', /\.(ts|tsx|astro)$/);
+const frontendFiles = sourceFiles('apps/public-web/src', /\.(ts|tsx|astro)$/);
 const javaFiles = sourceFiles('bff-java/src/main/java', /\.java$/);
 
 for (const path of frontendFiles) {

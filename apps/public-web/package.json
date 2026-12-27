@@ -1,5 +1,5 @@
 {
-  "name": "law-firm-frontend",
+  "name": "law-firm-public-web",
   "type": "module",
   "version": "0.1.0",
   "private": true,
@@ -8,9 +8,9 @@
     "build": "astro check && astro build",
     "preview": "astro preview",
     "check": "astro check",
-    "lint": "node ../scripts/check-habits.mjs",
+    "lint": "node ../../scripts/check-habits.mjs",
     "test": "vitest run",
-    "gen:api": "openapi-typescript ../contracts/openapi.yaml -o src/lib/api/schema.d.ts"
+    "gen:api": "openapi-typescript ../../contracts/openapi.yaml -o src/lib/api/schema.d.ts"
   },
   "dependencies": {
     "@astrojs/react": "^7.1.11",
