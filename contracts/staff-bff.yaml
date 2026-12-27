@@ -1,0 +1,458 @@
+openapi: 3.1.0
+info:
+  title: Law Firm Staff BFF API
+  version: 0.1.0
+  description: |
+    The contract between the staff inbox (staff-web) and its BFF. Owner: backend-bff agent.
+    The inbox may call only these endpoints, on its own address: there is no CORS.
+
+    **Session.** `POST /session` sets the `STAFF_SESSION` cookie (`HttpOnly`, `Secure`, `SameSite=Strict`,
+    path `/`). The BFF keeps the session in memory, so it ends after 30 minutes without use and at a restart.
+    Every call except `GET /session` and `POST /session` needs it.
+
+    **CSRF.** Every `POST`, `PUT` and `DELETE`, login included, must send the value of the `XSRF-TOKEN`
+    cookie in the `X-XSRF-TOKEN` header. The page can read that cookie (`Secure`, `SameSite=Strict`, path `/`,
+    not `HttpOnly`). `GET /session` always sets it, also when it answers 401, so call that first.
+    The token changes at login and logout: read the cookie again before every call, never keep the value,
+    and call `GET /session` first when the cookie is missing.
+    A changing call without the matching token gets 403, with or without a session.
+
+    Every answer is `Cache-Control: no-store`. Errors are RFC 9457 problems with Turkish texts.
+servers:
+  - url: /api/v1
+security:
+  - sessionCookie: []
+
+paths:
+  /session:
+    get:
+      operationId: getSession
+      summary: Whether the caller is logged in; also hands out the CSRF cookie
+      security:
+        - {}
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Logged in
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+            Set-Cookie:
+              $ref: '#/components/headers/CsrfCookie'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Session' }
+              example:
+                authenticated: true
+        '401':
+          description: Not logged in, or the session has ended
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+            Set-Cookie:
+              $ref: '#/components/headers/CsrfCookie'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              example:
+                title: Oturum açmanız gerekiyor
+                status: 401
+                detail: Oturumunuz yok veya süresi dolmuş. Lütfen tekrar giriş yapınız.
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      operationId: createSession
+      summary: Log in
+      description: |
+        At most 5 attempts per 10 minutes per client address by default; every attempt counts,
+        also a successful one. The session id is new after a login.
+        A wrong username and a wrong password get the same answer.
+      security:
+        - csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Credentials' }
+            example:
+              username: ornek-kullanici
+              password: ornek-sifre-degil
+      responses:
+        '204':
+          description: Logged in
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+            Set-Cookie:
+              description: The `STAFF_SESSION` cookie.
+              schema: { type: string }
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          description: Wrong username or password
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              example:
+                title: Giriş yapılamadı
+                status: 401
+                detail: Kullanıcı adı veya şifre hatalı.
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          description: Too many login attempts
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+            Retry-After:
+              schema: { type: integer, description: Seconds }
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              example:
+                title: Çok fazla istek
+                status: 429
+                detail: Kısa sürede çok fazla giriş denemesi yapıldı. Lütfen bir süre sonra tekrar deneyiniz.
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      operationId: deleteSession
+      summary: Log out
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      responses:
+        '204':
+          description: The session has ended
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /messages:
+    get:
+      operationId: listMessages
+      summary: One page of messages with one status
+      description: 20 rows per page, newest first.
+      parameters:
+        - name: status
+          in: query
+          required: true
+          schema: { $ref: '#/components/schemas/MessageStatus' }
+        - name: page
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 100000, default: 1 }
+      responses:
+        '200':
+          description: OK. A page past the end has no items.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MessagePage' }
+              example:
+                items:
+                  - id: 6766a1b2c3d4e5f601234567
+                    fullName: Örnek Kişi
+                    createdAt: "2026-12-21T10:15:30.123Z"
+                    preview: Kira sözleşmesi hakkında görüşmek istiyorum.
+                total: 1
+                pageCount: 1
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '502':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /messages/{id}:
+    parameters:
+      - $ref: '#/components/parameters/MessageId'
+    get:
+      operationId: getMessage
+      summary: One message
+      responses:
+        '200':
+          description: OK
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+              example:
+                id: 6766a1b2c3d4e5f601234567
+                fullName: Örnek Kişi
+                email: ornek.kisi@example.com
+                phone: "+90 232 000 00 00"
+                message: Kira sözleşmesi hakkında görüşmek istiyorum.
+                createdAt: "2026-12-21T10:15:30.123Z"
+                status: NEW
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '502':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /messages/{id}/status:
+    parameters:
+      - $ref: '#/components/parameters/MessageId'
+    put:
+      operationId: setMessageStatus
+      summary: Mark a message answered, or new again
+      description: Setting the status a message already has is a success.
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StatusChange' }
+            example:
+              status: ANSWERED
+      responses:
+        '204':
+          description: The message has this status now
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '502':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: STAFF_SESSION
+    csrfToken:
+      type: apiKey
+      in: header
+      name: X-XSRF-TOKEN
+      description: The value of the `XSRF-TOKEN` cookie.
+
+  parameters:
+    MessageId:
+      name: id
+      in: path
+      required: true
+      description: 24 hexadecimal characters. Any other value gets 404.
+      schema: { type: string }
+
+  headers:
+    NoStore:
+      description: Always `no-store`.
+      schema: { type: string }
+    CsrfCookie:
+      description: |
+        `XSRF-TOKEN=<token>; Path=/; Secure; SameSite=Strict`, readable by the page.
+      schema: { type: string }
+
+  responses:
+    Invalid:
+      description: A field, parameter or body is invalid
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ValidationProblem' }
+          example:
+            title: Geçersiz istek
+            status: 400
+            detail: Lütfen işaretli alanları kontrol edin.
+    Unauthorized:
+      description: Not logged in, or the session has ended
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          example:
+            title: Oturum açmanız gerekiyor
+            status: 401
+            detail: Oturumunuz yok veya süresi dolmuş. Lütfen tekrar giriş yapınız.
+    Forbidden:
+      description: The CSRF token is missing or does not match the cookie
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          example:
+            title: İstek reddedildi
+            status: 403
+            detail: Güvenlik doğrulaması başarısız oldu. Lütfen sayfayı yenileyip tekrar deneyiniz.
+    NotFound:
+      description: No message with this id (it may have been deleted by the retention rule)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          example:
+            title: Mesaj bulunamadı
+            status: 404
+            detail: Bu mesaj artık yok. Saklama süresi dolduğu için silinmiş olabilir.
+    InternalError:
+      description: Unexpected server error, always the same generic Problem
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          example:
+            title: Beklenmeyen bir hata oluştu
+            status: 500
+            detail: Lütfen daha sonra tekrar deneyin.
+    ServiceUnavailable:
+      description: |
+        The contact service did not answer, or answered in an unexpected way. Always the same
+        generic Problem. After a failed status change, the change may or may not have been saved.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          example:
+            title: Mesajlara ulaşılamıyor
+            status: 502
+            detail: Mesaj servisi yanıt vermiyor. Lütfen daha sonra tekrar deneyiniz.
+
+  schemas:
+    Credentials:
+      type: object
+      additionalProperties: false
+      required: [username, password]
+      properties:
+        username:
+          type: string
+          minLength: 1
+          maxLength: 100
+        password:
+          type: string
+          minLength: 1
+          maxLength: 200
+
+    Session:
+      type: object
+      required: [authenticated]
+      properties:
+        authenticated: { type: boolean, const: true }
+      example:
+        authenticated: true
+
+    MessageStatus:
+      type: string
+      enum: [NEW, ANSWERED]
+      example: NEW
+
+    StatusChange:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status: { $ref: '#/components/schemas/MessageStatus' }
+
+    MessageRow:
+      type: object
+      required: [id, fullName, createdAt, preview]
+      properties:
+        id: { type: string }
+        fullName: { type: string }
+        createdAt: { type: string, format: date-time }
+        preview:
+          type: string
+          maxLength: 100
+          description: |
+            The start of the message on one line: each run of whitespace becomes one space.
+            At most 100 Unicode code points, never cutting a character or emoji in half.
+            No ellipsis is added.
+      example:
+        id: 6766a1b2c3d4e5f601234567
+        fullName: Örnek Kişi
+        createdAt: "2026-12-21T10:15:30.123Z"
+        preview: Kira sözleşmesi hakkında görüşmek istiyorum.
+
+    MessagePage:
+      type: object
+      required: [items, total, pageCount]
+      properties:
+        items:
+          type: array
+          maxItems: 20
+          items: { $ref: '#/components/schemas/MessageRow' }
+        total:
+          type: integer
+          minimum: 0
+          description: Number of messages with the asked status, over all pages.
+        pageCount:
+          type: integer
+          minimum: 0
+          description: Number of the last page with messages; 0 when there are none.
+      example:
+        items: []
+        total: 0
+        pageCount: 0
+
+    Message:
+      type: object
+      required: [id, fullName, email, phone, message, createdAt, status]
+      properties:
+        id: { type: string }
+        fullName: { type: string }
+        email: { type: string }
+        phone:
+          type: [string, 'null']
+          description: Always present; null when the visitor gave none.
+        message:
+          type: string
+          description: Plain text; line breaks are kept.
+        createdAt: { type: string, format: date-time }
+        status: { $ref: '#/components/schemas/MessageStatus' }
+      example:
+        id: 6766a1b2c3d4e5f601234567
+        fullName: Örnek Kişi
+        email: ornek.kisi@example.com
+        phone: null
+        message: Randevu almak istiyorum.
+        createdAt: "2026-12-21T10:15:30.123Z"
+        status: NEW
+
+    Problem:
+      type: object
+      description: RFC 9457 Problem Details
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
+
+    ValidationProblem:
+      allOf:
+        - $ref: '#/components/schemas/Problem'
+        - type: object
+          properties:
+            errors:
+              type: array
+              items:
+                type: object
+                required: [field, code]
+                properties:
+                  field: { type: string, example: username }
+                  code: { type: string, example: REQUIRED }
+                  message: { type: string, description: 'Turkish, user-facing' }
