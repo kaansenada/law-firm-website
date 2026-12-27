@@ -95,6 +95,7 @@ export default function LoginPage() {
   return (
     <main className="container login">
       <h1>Giriş</h1>
+      <p className="lead">Büro mesaj kutusu</p>
       {state?.sessionEnded && !error && (
         <p className="status status--info" role="status">
           Oturumunuz sona erdi. Devam etmek için tekrar giriş yapınız.
@@ -121,6 +122,7 @@ export default function LoginPage() {
           {isSubmitting ? 'Giriş yapılıyor…' : 'Giriş yap'}
         </button>
       </form>
+      <p className="login__help">Şifrenizi unuttuysanız sistemi kuran kişiye başvurunuz.</p>
     </main>
   );
 }

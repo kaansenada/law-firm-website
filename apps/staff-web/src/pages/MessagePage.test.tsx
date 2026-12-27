@@ -60,7 +60,7 @@ describe('a message', () => {
     expect(screen.getByText('ornek.kisi@example.com')).toBeTruthy();
     expect(screen.getByText('+90 (232) 000-00 00')).toBeTruthy();
     expect(linkHref('E-posta gönder')).toBe('mailto:ornek.kisi@example.com');
-    expect(linkHref('Ara')).toBe('tel:+902320000000');
+    expect(linkHref('Telefonla ara')).toBe('tel:+902320000000');
     expect(screen.getByText(/Birinci paragraf/).textContent).toBe('Birinci paragraf.\n\nİkinci paragraf.');
     expect(screen.getByText('21 Aralık 2026 13:15')).toBeTruthy();
     expect(document.title).toBe('Mesajlar - Büro paneli');
@@ -71,8 +71,20 @@ describe('a message', () => {
     const { container } = renderApp(ADDRESS);
 
     await shown('<img src=x>');
-    expect(linkHref('Ara')).toBeUndefined();
+    expect(linkHref('Telefonla ara')).toBeUndefined();
     expect(container.querySelector('img')).toBeNull();
+  });
+
+  it.each([
+    ['new', { status: 'NEW' as const }, true],
+    ['new without any contact link', { status: 'NEW' as const, phone: null, email: 'a@b@example.com' }, true],
+    ['answered', { status: 'ANSWERED' as const }, false],
+  ])('reminds to mark a %s message only while it is not answered', async (_case, overrides, reminded) => {
+    detail = () => messageDetail(overrides);
+    renderApp(ADDRESS);
+    await screen.findByRole('heading', { name: 'Örnek Kişi' });
+
+    expect(screen.queryByText('Yanıtladıktan sonra mesajı işaretlemeyi unutmayın.') !== null).toBe(reminded);
   });
 
   it('goes back to the tab and page the user came from', async () => {

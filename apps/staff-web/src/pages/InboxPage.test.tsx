@@ -125,6 +125,42 @@ describe('the list', () => {
     expect(screen.queryByRole('navigation', { name: 'Sayfalar' })).toBeNull();
   });
 
+  it('says how long a new message has waited, and nothing about an answered one', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-24T09:00:00Z') });
+    listAnswer = () => messagePage([messageRow('eski'), messageRow('bugünkü', { createdAt: '2026-12-24T08:00:00Z' })]);
+    renderApp('/');
+
+    expect((await row('eski')).textContent).toContain('3 gündür bekliyor');
+    expect((await row('bugünkü')).textContent).not.toContain('bekliyor');
+
+    click(/^Yanıtlandı/);
+    await screen.findByText(/Yanıtlanan mesajlar: 2 mesaj/);
+    expect(screen.queryByText(/bekliyor/)).toBeNull();
+    vi.useRealTimers();
+  });
+
+  it.each([
+    ['/', '/?sayfa=3'],
+    ['/?sayfa=2', '/?sayfa=3'],
+    ['/?sayfa=3', undefined],
+    ['/?durum=yanitlandi', undefined],
+  ])('on %s leads to the oldest new messages: %s', async (address, target) => {
+    listAnswer = (status, page) => messagePage([messageRow(`${status} ${page}`)], 45, 3);
+    renderApp(address);
+    await screen.findByRole('navigation', { name: 'Sayfalar' });
+
+    expect(screen.queryByRole('link', { name: 'En eski mesajlar' })?.getAttribute('href')).toBe(target);
+  });
+
+  it('shows neither pager nor oldest link for a single page', async () => {
+    listAnswer = () => messagePage([messageRow('tek')]);
+    renderApp('/');
+    await row('tek');
+
+    expect(screen.queryByRole('navigation', { name: 'Sayfalar' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'En eski mesajlar' })).toBeNull();
+  });
+
   it('never lets a late answer or old rows stand for the current view', async () => {
     let answerNew: (response: Response) => void = () => {};
     listAnswer = (status, page) =>

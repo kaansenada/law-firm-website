@@ -8,6 +8,7 @@ interface PagerProps {
 }
 
 export default function Pager({ tab, page, pageCount }: PagerProps) {
+  if (pageCount <= 1) return null;
   return (
     <nav aria-label="Sayfalar" className="pager">
       <span className="pager__side">

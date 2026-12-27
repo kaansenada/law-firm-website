@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import InboxTabs from '../components/InboxTabs';
 import LoadFailure from '../components/LoadFailure';
 import MessageRows from '../components/MessageRows';
@@ -60,6 +60,7 @@ export default function InboxPage() {
 
   const isLoading = result === null || isPastEnd;
   const isEmpty = shown?.pageCount === 0;
+  const isWaitingList = tab.status === 'NEW';
 
   return (
     <>
@@ -77,7 +78,14 @@ export default function InboxPage() {
       )}
       {shown && !isEmpty && (
         <>
-          <MessageRows rows={shown.items} listPath={inboxPath(tab, page)} />
+          {isWaitingList && page < shown.pageCount && (
+            <p>
+              <Link to={inboxPath(tab, shown.pageCount)} className="more-link">
+                En eski mesajlar
+              </Link>
+            </p>
+          )}
+          <MessageRows rows={shown.items} listPath={inboxPath(tab, page)} showWaiting={isWaitingList} />
           <Pager tab={tab} page={page} pageCount={shown.pageCount} />
         </>
       )}

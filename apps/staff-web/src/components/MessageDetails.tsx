@@ -39,12 +39,13 @@ export default function MessageDetails({ message, isChanging, onChangeStatus, he
         )}
         {message.phone !== null && (
           <a className="button" href={telHref(message.phone)}>
-            Ara
+            Telefonla ara
           </a>
         )}
       </p>
+      {!isAnswered && <p className="message__hint">Yanıtladıktan sonra mesajı işaretlemeyi unutmayın.</p>}
       <p className="message__text">{message.message}</p>
-      <button type="button" className="button" onClick={onChangeStatus} disabled={isChanging}>
+      <button type="button" className="button button--outline" onClick={onChangeStatus} disabled={isChanging}>
         {isChanging ? 'Kaydediliyor…' : changeLabel}
       </button>
     </article>
