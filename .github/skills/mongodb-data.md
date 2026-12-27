@@ -34,7 +34,7 @@ The `website` honeypot field and the visitor's IP address are **never** stored.
 
 ## Never stored in MongoDB
 - Google reviews (Google's terms; they live in an in-memory cache).
-- Articles (Markdown files in `frontend/src/content`).
+- Articles (Markdown files in `apps/public-web/src/content`).
 - Rate-limit counters (in memory).
 
 ## Setup

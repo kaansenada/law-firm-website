@@ -7,7 +7,7 @@ Rules for any AI coding agent in this repository. The full spec is in `.github/`
 - Do not write comments that describe what the code does; use clear names instead.
 - Only comment to explain a reason that is not obvious from the code: `// WHY: ...`
   (`# WHY: ...` in YAML, compose, `.env.example`, Dockerfiles and scripts). Keep each one to one line.
-- After changing Java files, run `./mvnw validate` in `bff-java/` and fix any violations.
+- After changing Java files, run `./mvnw validate` in the repo root and fix any violations.
 
 ## Habits
 Keep one source for each value, stop on build/startup/test failures, and share helpers instead of copying them.

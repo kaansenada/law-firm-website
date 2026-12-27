@@ -19,8 +19,8 @@ rules, run its checks, and still get the `code-reviewer` `PASS` before a push.
 
 | Subagent | Spec | Writes |
 |---|---|---|
-| `backend-bff` | `.github/agents/backend-bff.md` | `contracts/`, `bff-java/`, `infra/compose/` |
-| `frontend` | `.github/agents/frontend.md` | `frontend/` |
+| `backend-bff` | `.github/agents/backend-bff.md` | `apps/*-bff/`, `services/`, `libs/`, `contracts/`, `infra/compose/`, root Java build files |
+| `frontend` | `.github/agents/frontend.md` | `apps/*-web/` |
 | `business-analyst` | `.github/agents/business-analyst.md` | nothing; reviews the rendered site only |
 | `code-reviewer` | `.github/agents/code-reviewer.md` | nothing; reviews the whole project before every push |
 
@@ -29,7 +29,7 @@ rules, run its checks, and still get the `code-reviewer` `PASS` before a push.
   a hook blocks `git push` otherwise).
 - Send the business analyst code, file paths, API payloads, logs or technical terms
   (`.github/hooks/no-code-access-ba.md`).
-- Let the frontend call anything except the BFF endpoints in `contracts/openapi.yaml`.
+- Let the frontend call anything except the BFF endpoints in `contracts/public-bff.yaml`.
 - Store Google reviews or log personal data.
 - Turn the reviews section on by default, or use promotional wording. A local demo may show the section with
   made-up sample reviews (`.github/skills/legal-content-tone.md`).
@@ -38,7 +38,7 @@ rules, run its checks, and still get the `code-reviewer` `PASS` before a push.
 - Do not write comments that describe what the code does; use clear names instead.
 - Only comment to explain a reason that is not obvious from the code: `// WHY: ...`
   (`# WHY: ...` in YAML, compose, `.env.example`, Dockerfiles and scripts). Keep each one to one line.
-- After changing Java files, run `./mvnw validate` in `bff-java/` and fix any violations (Checkstyle flags
+- After changing Java files, run `./mvnw validate` in the repo root and fix any violations (Checkstyle flags
   every Java comment line that does not start with `WHY:`).
 
 ## Habits (checked)
@@ -61,6 +61,7 @@ rules, run its checks, and still get the `code-reviewer` `PASS` before a push.
   pass/fail, relevant errors, file paths.
 
 ## Where things are
+- `apps/`: each frontend (`*-web`) and its BFF (`*-bff`) · `contracts/`: one API file per backend
 - `docs/durum.md`: current status. Read this first in a new session.
 - `.github/agents/`: roles and boundaries
 - `.github/prompts/`: task templates

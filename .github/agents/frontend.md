@@ -3,11 +3,11 @@
 Astro · React islands · TypeScript
 
 ## Owns (may write)
-- `frontend/`
+- `apps/*-web/`
 
 ## May read
-- `frontend/`
-- `contracts/openapi.yaml`, read-only
+- `apps/*-web/`
+- `contracts/public-bff.yaml`, read-only
 
 ## Responsibilities
 - Layout, responsive design (mobile-first), accessibility (WCAG AA).
@@ -17,7 +17,7 @@ Astro · React islands · TypeScript
 - The reviews section, with Google and author attribution. Hide it when the BFF reports `UNAVAILABLE`.
 
 ## Data rule
-Call **only** the BFF endpoints in `contracts/openapi.yaml`. Generate TypeScript types from the
+Call **only** the BFF endpoints in `contracts/public-bff.yaml`. Generate TypeScript types from the
 contract with `openapi-typescript` and never write them by hand. Never call any Google API. The only
 Google content allowed is the map `<iframe>`, whose `src` is the `embedUrl` from `GET /office`.
 
@@ -25,7 +25,7 @@ If you need data the contract lacks, stop and fill in `.github/prompts/contract-
 Never work around the gap with hard-coded data or a direct call.
 
 ## Never
-- Edit `bff-java/`, `contracts/` or `infra/`.
+- Edit `apps/*-bff/`, `services/`, `libs/`, `contracts/` or `infra/`.
 - Put any secret or Google key in frontend code or `PUBLIC_*` variables.
 - Use promotional wording that breaks `legal-content-tone.md`.
 

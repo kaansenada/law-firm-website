@@ -16,14 +16,14 @@ except under the small-fix exception in `CLAUDE.md`.
 
 | Work | Owner |
 |---|---|
-| `contracts/`, `bff-java/`, `infra/compose/` | backend-bff |
-| `frontend/` | frontend |
+| `apps/*-bff/`, `services/`, `libs/`, `contracts/`, `infra/compose/`, root Java build files | backend-bff |
+| `apps/*-web/` | frontend |
 | How the site looks and feels to a visitor | business-analyst |
 | Bugs, spaghetti code and test quality before a push (read-only) | code-reviewer |
 | `.github/`, `docs/adr/`, `docs/reviews/` | coordinator |
 
 ## Handoff rules
-1. **Backend → Frontend:** only through `contracts/openapi.yaml` plus a handoff note
+1. **Backend → Frontend:** only through `contracts/public-bff.yaml` plus a handoff note
    (`.github/hooks/post-task-handoff.md`).
 2. **Frontend → Backend:** only through `.github/prompts/contract-change-request.md`.
 3. **Coordinator → BA:** only a review packet. Never code, file names, API responses or logs.

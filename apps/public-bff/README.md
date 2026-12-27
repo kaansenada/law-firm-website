@@ -1,7 +1,8 @@
-# bff-java: Spring Boot BFF
+# public-bff: Spring Boot BFF of the public site
 
 Java 21, Spring Boot 4.2.1, Maven (wrapper included), MongoDB 8.
-The API is defined in [`../contracts/openapi.yaml`](../contracts/openapi.yaml). Read the contract first.
+The API is defined in [`../../contracts/public-bff.yaml`](../../contracts/public-bff.yaml). Read the contract first.
+The parent build, the Maven wrapper and `checkstyle.xml` are in the repo root; run every command here from there.
 
 ## Run
 
@@ -14,9 +15,8 @@ docker compose -f infra/compose/compose.yaml up -d mongo
 
 # 2. The BFF on the host (uses the defaults in application.yml: localhost Mongo, reviews off).
 #    OFFICE_NAME and OFFICE_ADDRESS have no default: set them or the BFF refuses to start.
-cd bff-java
 export OFFICE_NAME="Av. Ayşe Örnek" OFFICE_ADDRESS="Örnek Mah. Örnek Sok. No:1 Kat:2, 35000 İzmir"
-./mvnw spring-boot:run          # Windows: mvnw.cmd spring-boot:run
+./mvnw -pl apps/public-bff spring-boot:run          # Windows: .\mvnw.cmd -pl apps/public-bff spring-boot:run
 ```
 
 Or run the whole stack in containers:
@@ -66,7 +66,7 @@ Configuration: every environment variable in the root `README.md` maps to a prop
   upgrade with STARTTLS (use the provider's STARTTLS port, usually 587; implicit TLS on 465 is not supported).
   Mailpit has no TLS, so `compose.yaml` sets it to `false` unless `infra/compose/.env` says otherwise, whatever
   `MAIL_HOST` is: a real SMTP server used through compose needs `MAIL_STARTTLS_REQUIRED=true` there.
-  For a BFF started with `./mvnw` against Mailpit, set it for that one command (Git Bash): `MAIL_STARTTLS_REQUIRED=false ./mvnw spring-boot:run`.
+  For a BFF started with `./mvnw` against Mailpit, set it for that one command (Git Bash): `MAIL_STARTTLS_REQUIRED=false ./mvnw -pl apps/public-bff spring-boot:run`.
 - **Health:** the mail health indicator is off, so an SMTP outage does not mark the BFF `DOWN`
   (the contact request is stored first).
 - **Mailpit:** local only. Never enable the `mail` profile on a server, because the inbox has no
@@ -90,7 +90,7 @@ Configuration: every environment variable in the root `README.md` maps to a prop
 
 Example: from `2026-12` to `2027-01`. Run the commands from the repo root.
 
-1. In the frontend, change the notice text and `PRIVACY_NOTICE_VERSION` in `frontend/src/lib/kvkk/notice.ts`.
+1. In the frontend, change the notice text and `PRIVACY_NOTICE_VERSION` in `apps/public-web/src/lib/kvkk/notice.ts`.
    Change the default version in the other files too; `node scripts/check-habits.mjs` names the ones that differ.
 2. In `infra/compose/.env`, set `PRIVACY_NOTICE_CURRENT_VERSION=2027-01`.
 3. Recreate the MongoDB container so it gets the new value (the data volume stays):
@@ -100,8 +100,8 @@ Example: from `2026-12` to `2027-01`. Run the commands from the repo root.
 5. Store the SHA-256 of the approved text (replace `<sha256>`):
    `docker compose -f infra/compose/compose.yaml exec mongo mongosh --quiet lawfirm --eval "db.privacy_notices.updateOne({ _id: '2027-01' }, { \$set: { contentSha256: '<sha256>' } })"`
    (Git Bash; in PowerShell write `` `$set `` instead of `\$set`.)
-6. Restart the BFF with the new value (`docker compose -f infra/compose/compose.yaml up -d bff`, or restart
-   `./mvnw spring-boot:run` with the variable exported) and rebuild and deploy the frontend at the same time.
+6. Restart the BFF with the new value (`docker compose -f infra/compose/compose.yaml up -d public-bff`, or restart
+   `./mvnw -pl apps/public-bff spring-boot:run` with the variable exported) and rebuild and deploy the frontend at the same time.
    Until both run the same version, the form answers 409 and asks the visitor to reload.
 
 ### New retention period
@@ -114,6 +114,8 @@ Set `CONTACT_RETENTION_DAYS` in `.env`, then change the index yourself (here 180
 
 - The build stage uses the official Maven image instead of `./mvnw`, so the build does not depend
   on curl or wget in the base image. Keep its Maven/JDK line in step with `.mvn/wrapper`.
+- The build context is the repo root, because the module needs the parent `pom.xml`. The root `.dockerignore` is an
+  allow-list: a new Java module must be added there and to the Dockerfile.
 - The image build skips tests. Tests run with `./mvnw verify` locally or in CI, because they need
   Docker for Testcontainers.
 - The runtime does not force the Turkish locale: the code must be locale-safe on any host.
@@ -122,7 +124,7 @@ Set `CONTACT_RETENTION_DAYS` in `.env`, then change the index yourself (here 180
 
 - Spring Boot 4.2.1 was the latest GA on 2026-12-21. Record version changes in `docs/adr/0001`.
 - Bucket4j, WireMock and the request validator are not managed by the Spring Boot BOM, so their
-  versions are pinned in `pom.xml`.
+  versions are pinned in the root `pom.xml`.
 - `wiremock-standalone` (the shaded jar) avoids Jetty and Jackson clashes with Spring Boot 4.
 - Boot 4 moved `@WebMvcTest` and `@AutoConfigureMockMvc` into `spring-boot-starter-webmvc-test`.
 
@@ -136,11 +138,11 @@ Set `CONTACT_RETENTION_DAYS` in `.env`, then change the index yourself (here 180
 - `BffApplicationSmokeTest`, `MongoSetupTest` and `ContactPersistenceTest` (`@Tag("mongo")`) start MongoDB 8 with
   Testcontainers and run the real `init.js`. Without Docker they **fail**, so a skipped test cannot look like a pass.
   To leave them out on purpose: `./mvnw verify -DexcludedGroups=mongo`. Every other test runs without Docker.
-- `ContactContractTest`, `OfficeContractTest`, `ReviewsContractTest` and `ReviewsSampleDataContractTest` validate every request and response against `../contracts/openapi.yaml`
+- `ContactContractTest`, `OfficeContractTest`, `ReviewsContractTest` and `ReviewsSampleDataContractTest` validate every request and response against `../../contracts/public-bff.yaml`
   with swagger-request-validator (`com.atlassian.oai:openapi-request-validator-core`, its 3.x name).
 - `PlacesClientTest` runs the Places client against a local WireMock stub. No test calls Google.
 
-## Package map (`tr.av.lawfirm.bff`, package by feature)
+## Package map (`tr.av.lawfirm.publicbff`, package by feature)
 
 | Package | Responsibility |
 |---|---|

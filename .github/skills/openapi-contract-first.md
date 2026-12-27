@@ -1,7 +1,7 @@
 # Skill: Contract-first with OpenAPI
 
 ## The rule
-`contracts/openapi.yaml` is written **before** code. The backend implements it and the
+`contracts/public-bff.yaml` is written **before** code. The backend implements it and the
 frontend generates types from it. Only the backend-bff agent edits it.
 
 ## Conventions
@@ -24,5 +24,5 @@ A breaking change needs an ADR and a coordinated release of backend and frontend
 After `/api/v1` is public, it needs a new version path instead.
 
 ## Frontend types
-`npx openapi-typescript ../contracts/openapi.yaml -o src/lib/api/schema.d.ts`
+`npx openapi-typescript ../../contracts/public-bff.yaml -o src/lib/api/schema.d.ts`
 The generated file is never edited by hand.

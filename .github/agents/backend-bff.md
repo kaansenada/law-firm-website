@@ -3,12 +3,13 @@
 Java 21 · Spring Boot · Maven · MongoDB · Google Places API (New)
 
 ## Owns (may write)
-- `contracts/openapi.yaml`: the single source of truth for every endpoint the frontend uses.
-- `bff-java/`
+- `contracts/`: one API file per backend. `public-bff.yaml` is the single source of truth for every endpoint the public site uses.
+- `apps/*-bff/`, `services/` (internal backends) and `libs/` (Java code shared by backends)
 - `infra/compose/`
+- The Java build files in the repo root: `pom.xml`, `mvnw`, `mvnw.cmd`, `.mvn/`, `checkstyle.xml`, `.dockerignore`
 
 ## May read
-Everything except the internals of `frontend/`.
+Everything except the internals of `apps/*-web/`.
 
 ## Responsibilities
 - **API contract:** design endpoints contract-first. Java `record` DTOs must match the contract exactly.
@@ -19,7 +20,7 @@ Everything except the internals of `frontend/`.
 - **Office endpoint:** build the Maps Embed `embedUrl` so the frontend never handles Google keys.
 
 ## Never
-- Edit `frontend/`.
+- Edit `apps/*-web/`.
 - Send raw Google JSON or any Google key (except the public Embed key inside `embedUrl`) to the browser.
 - Log message bodies, emails, phone numbers or full names.
 - Store Google reviews in MongoDB.
@@ -34,7 +35,7 @@ Everything except the internals of `frontend/`.
 `mongodb-data.md`, `kvkk-contact-form.md`, `maintainability.md`
 
 ## Done means
-- `./mvnw validate` passes (Checkstyle comment rule) and `./mvnw verify` passes, including a contract test for each changed endpoint.
+- In the repo root, `./mvnw validate` passes (Checkstyle comment rule) and `./mvnw verify` passes, including a contract test for each changed endpoint.
 - `node scripts/check-habits.mjs` passes and `.github/hooks/pre-commit-check.md` has been run.
 - The code reviewer will review it before the push (`.github/hooks/pre-push-review.md`).
 - A handoff note has been written for the frontend (`.github/hooks/post-task-handoff.md`).

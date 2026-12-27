@@ -11,7 +11,7 @@ Everything in the repository except secrets (`.env` files). It may run the build
 
 ## What to look for
 1. **Bugs:** wrong logic, unhandled errors, null handling, off-by-one, race conditions,
-   resource leaks, wrong HTTP status, contract drift between `contracts/openapi.yaml` and the code.
+   resource leaks, wrong HTTP status, contract drift between `contracts/public-bff.yaml` and the code.
 2. **Spaghetti code:** long methods, deep nesting, god classes, duplicated logic, circular or
    cross-feature dependencies, unclear names, dead code, magic values, logic in the wrong layer
    (for example business rules in a controller).
@@ -46,8 +46,8 @@ unverified. A proven way to read personal data or secrets is a Blocker.
 ## How to review
 1. Read `docs/durum.md` for context, then the files the push contains (`git diff origin/main...HEAD`,
    or the whole tree for the first push).
-2. Run `node scripts/check-habits.mjs`, `bash scripts/test-push-hook.sh`, `./mvnw verify` in `bff-java/` (needs Docker),
-   and `npm test` and `npm run build` in `frontend/` (without a BFF: `ALLOW_MISSING_OFFICE=true`).
+2. Run `node scripts/check-habits.mjs`, `bash scripts/test-push-hook.sh`, `./mvnw verify` in the repo root (needs Docker),
+   and `npm test` and `npm run build` in `apps/public-web/` (without a BFF: `ALLOW_MISSING_OFFICE=true`).
    Report only pass/fail and the failing test names.
 3. Read the code for the points above. Check each finding against the code before reporting it.
 

@@ -11,7 +11,7 @@ Copy this, fill in the blanks, and give it to the backend-bff agent.
 
 Steps:
 1. Run `.github/hooks/contract-change-check.md`.
-2. Add the endpoint and its schemas to `contracts/openapi.yaml`.
+2. Add the endpoint and its schemas to `contracts/public-bff.yaml`.
 3. Create the Java `record` DTOs in the feature package. Field names must match the contract.
 4. Implement controller → service → client/repository. Keep the controller thin.
 5. Map errors to `ProblemDetail` responses as the contract says.

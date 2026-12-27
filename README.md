@@ -1,9 +1,9 @@
 # Law Firm Website
 
-The backend of a Turkish law firm website: a Spring Boot Backend-for-Frontend (BFF) with MongoDB.
+A Turkish law firm website: an Astro site and its Spring Boot Backend-for-Frontend (BFF) with MongoDB.
 It is also a learning project in contract-first, multi-agent development.
 
-**Status:** the backend is complete. The Astro frontend is planned and not in this repository yet.
+**Status:** the public site and its BFF are complete. A staff inbox with its own BFF is planned.
 
 ## Features
 - **Contact form API:** validation, honeypot, per-IP rate limiting and email notification. Requests are stored
@@ -15,15 +15,15 @@ It is also a learning project in contract-first, multi-agent development.
 
 ## Architecture
 ```
-Browser -> Astro frontend (planned) -> Spring Boot BFF -> MongoDB
-                                                       -> Google Places API
-                                                       -> SMTP server
+Browser -> public-web (Astro) -> public-bff (Spring Boot) -> MongoDB
+                                                          -> Google Places API
+                                                          -> SMTP server
 ```
 
-**Stack:** Java 21, Spring Boot 4, MongoDB 8, Caffeine, Bucket4j, JUnit 5, Mockito, Testcontainers, WireMock, Docker Compose
+**Stack:** Java 21, Spring Boot 4, Astro 7, React 19, TypeScript, MongoDB 8, Caffeine, Bucket4j, JUnit 5, Mockito, Testcontainers, WireMock, Docker Compose
 
 ## Quick start
-Docker is the only requirement for running the stack.
+Docker is the only requirement for running the backend.
 
 ```bash
 cp infra/compose/.env.example infra/compose/.env
@@ -37,11 +37,18 @@ Contact form notifications go to the local Mailpit inbox at <http://localhost:80
 Run the tests (JDK 21; the MongoDB tests also need Docker):
 
 ```bash
-cd bff-java
 ./mvnw verify
 ```
 
-Endpoints, design decisions and configuration rules are in [`bff-java/README.md`](bff-java/README.md).
+With the backend running, start the site and open <http://localhost:4321>:
+
+```bash
+cd apps/public-web
+npm ci
+npm run dev
+```
+
+Endpoints, design decisions and configuration rules are in [`apps/public-bff/README.md`](apps/public-bff/README.md).
 
 ## AI assistance
 This project is built with AI assistance (Claude Code). The agent rules are in `.github/` and `.claude/`,
@@ -49,9 +56,10 @@ and the architecture decisions are in `docs/adr/`.
 
 ## Layout
 ```
-contracts/       OpenAPI contract, the single source of truth for the API
-bff-java/        Spring Boot BFF (Java 21, Maven)
-frontend/        Astro + React islands
+apps/public-web/ Astro + React islands
+apps/public-bff/ Spring Boot BFF of the public site
+contracts/       OpenAPI contracts, the single source of truth for each API
+pom.xml, mvnw    Parent Maven build for all Java modules
 infra/compose/   Docker Compose for local development
 docs/adr/        Architecture decisions
 docs/reviews/    Business-analyst screen reviews
@@ -94,4 +102,4 @@ Copy `infra/compose/.env.example` to `infra/compose/.env` and fill it in. Never 
 | `CORS_ALLOWED_ORIGINS` | BFF | no |
 | `MAIL_STARTTLS_REQUIRED` (`true`; `false` in local compose, for Mailpit) | BFF | no |
 
-The frontend has its own variables, described in `frontend/.env.example`.
+The frontend has its own variables, described in `apps/public-web/.env.example`.

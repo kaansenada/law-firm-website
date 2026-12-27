@@ -4,7 +4,9 @@
 - Java 21, Maven Wrapper (`./mvnw`), **Spring Boot 4.2**. Boot 4 renamed starters, test packages
   and Mongo properties, and most tutorials still show the Boot 3 names. Use the table in
   `docs/adr/0003-bff-scaffold-spring-boot-4.md`.
-- Base package: `tr.av.lawfirm.bff` (placeholder; rename when the firm's domain is known).
+- The root `pom.xml` is the parent of every Java module: it holds the shared versions and the Checkstyle setup.
+  Run Maven from the repo root; `-pl apps/public-bff` picks one module.
+- Base package of the public BFF: `tr.av.lawfirm.publicbff` (placeholder; rename when the firm's domain is known).
 - **Package by feature**, not by layer:
   ```
   contact/   ContactController, ContactRequest (record), ContactService, ContactRequestDocument, ContactRequestRepository
@@ -15,7 +17,7 @@
   ```
 
 ## Code rules
-- DTOs are `record`s whose field names match `contracts/openapi.yaml`.
+- DTOs are `record`s whose field names match `contracts/public-bff.yaml`.
 - Validate with Jakarta Bean Validation on the record (`@NotBlank`, `@Size`, `@Email`, `@AssertTrue`).
   Put `@Valid` on the controller parameter.
 - Configuration goes in `@ConfigurationProperties` records, never scattered `@Value` fields.
@@ -43,6 +45,6 @@ The development machine runs with the `tr_TR` locale, where `"i".toUpperCase()` 
 ## Testing
 - `@WebMvcTest` for controllers, plain JUnit for services and mappers.
 - WireMock for the Google Places API, Testcontainers for MongoDB.
-- A contract test validates real responses against `contracts/openapi.yaml`
+- A contract test validates real responses against `contracts/public-bff.yaml`
   (for example with `swagger-request-validator`).
 - `mvn verify` must pass before a handoff.

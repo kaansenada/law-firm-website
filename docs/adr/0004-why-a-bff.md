@@ -18,7 +18,7 @@ Most pages are static HTML and need no server. Three things do:
 | **A separate BFF** | A clear boundary for secrets, personal data and validation | A second application to build, run and keep in step |
 
 ## Decision
-Keep a separate BFF, and let the browser call only the endpoints in `contracts/openapi.yaml`.
+Keep a separate BFF, and let the browser call only the endpoints in `contracts/public-bff.yaml`.
 
 1. **Secrets stay on the server.** Database, mail and Places credentials never reach the browser. The Maps Embed key is
    public by design and is restricted by referrer.

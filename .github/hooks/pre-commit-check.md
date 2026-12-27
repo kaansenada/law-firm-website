@@ -7,7 +7,7 @@
 - [ ] No personal data in log statements, test fixtures or examples (use `example.com` addresses).
 
 ## backend-bff
-- [ ] `mvn verify` passes.
+- [ ] `./mvnw verify` passes in the repo root.
 - [ ] Each changed endpoint has a contract test.
 - [ ] No Google key or raw Google response reaches a response body.
 - [ ] `./mvnw validate` passes: the only comments are one-line `WHY:` reasons.

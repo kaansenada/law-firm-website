@@ -5,7 +5,7 @@ packet, and the rules that are enforced **technically** while the BA works.
 
 ## 1. Coordinator checklist (before sending a packet)
 The packet must contain **none** of these:
-- [ ] file or folder paths (`frontend/...`, `.astro`, `.java`)
+- [ ] file or folder paths (`apps/...`, `.astro`, `.java`)
 - [ ] component, class, function or endpoint names (`ContactForm`, `/api/v1/reviews`)
 - [ ] JSON, API responses, HTTP status codes
 - [ ] logs, console output, stack traces, error messages
