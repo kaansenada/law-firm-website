@@ -23,6 +23,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import tr.av.lawfirm.publicbff.OpenApiContract;
+import tr.av.lawfirm.websupport.StubContactService;
 
 // WHY: the real client against a stub, so what a visitor gets for each answer of the service is shown end to end.
 @WebMvcTest(ContactController.class)

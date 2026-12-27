@@ -1,7 +1,6 @@
 package tr.av.lawfirm.publicbff.common.properties;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 import java.io.PrintWriter;
 import java.io.StringWriter;
@@ -13,6 +12,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Configuration;
+import tr.av.lawfirm.websupport.RateLimitSpec;
 
 // WHY: OFFICE_NAME and OFFICE_ADDRESS have no default, so the test must supply them.
 @SpringBootTest(classes = PropertiesBindingTest.PropertiesOnly.class, webEnvironment = SpringBootTest.WebEnvironment.NONE,
@@ -59,13 +59,6 @@ class PropertiesBindingTest {
         GooglePlacesProperties withKey = new GooglePlacesProperties("AIza-not-a-real-key", "p", "tr",
                 Duration.ofSeconds(3), true, false, Duration.ofMinutes(30));
         assertThat(withKey.toString()).doesNotContain("AIza-not-a-real-key").contains("apiKey=***");
-    }
-
-    @Test
-    void rateLimitParsingIsLocaleIndependent() {
-        assertThat(RateLimitSpec.parse("3/1H")).isEqualTo(new RateLimitSpec(3, Duration.ofHours(1)));
-        assertThat(RateLimitSpec.parse(" 20 / 30s ")).isEqualTo(new RateLimitSpec(20, Duration.ofSeconds(30)));
-        assertThatIllegalArgumentException().isThrownBy(() -> RateLimitSpec.parse("5 per minute"));
     }
 
     @Nested

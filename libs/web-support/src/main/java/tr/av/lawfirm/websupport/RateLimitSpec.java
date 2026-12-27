@@ -1,4 +1,4 @@
-package tr.av.lawfirm.publicbff.common.properties;
+package tr.av.lawfirm.websupport;
 
 import java.time.Duration;
 import java.util.Locale;

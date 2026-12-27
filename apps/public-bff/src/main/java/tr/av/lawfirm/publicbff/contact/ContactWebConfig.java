@@ -5,6 +5,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import tr.av.lawfirm.publicbff.common.properties.ContactProperties;
+import tr.av.lawfirm.websupport.RateLimiter;
 
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties(ContactProperties.class)
@@ -12,10 +13,10 @@ public class ContactWebConfig implements WebMvcConfigurer {
 
     static final String PATH = "/api/v1/contact-requests";
 
-    private final ContactRateLimiter limiter;
+    private final RateLimiter limiter;
 
     public ContactWebConfig(ContactProperties properties) {
-        this.limiter = new ContactRateLimiter(properties.rateLimitSpec());
+        this.limiter = new RateLimiter(properties.rateLimitSpec());
     }
 
     @Override

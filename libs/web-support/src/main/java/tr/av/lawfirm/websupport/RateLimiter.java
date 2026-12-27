@@ -1,4 +1,4 @@
-package tr.av.lawfirm.publicbff.contact;
+package tr.av.lawfirm.websupport;
 
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
@@ -8,10 +8,9 @@ import io.github.bucket4j.ConsumptionProbe;
 import io.github.bucket4j.TimeMeter;
 import java.util.OptionalLong;
 import java.util.concurrent.TimeUnit;
-import tr.av.lawfirm.publicbff.common.properties.RateLimitSpec;
 
-// WHY: counters are per instance, so with several BFF replicas the effective limit is multiplied.
-public class ContactRateLimiter {
+// WHY: counters are per instance, so with several replicas the effective limit is multiplied.
+public class RateLimiter {
 
     static final long MAX_TRACKED_CLIENTS = 100_000;
 
@@ -19,11 +18,11 @@ public class ContactRateLimiter {
     private final TimeMeter timeMeter;
     private final Cache<String, Bucket> buckets;
 
-    public ContactRateLimiter(RateLimitSpec spec) {
+    public RateLimiter(RateLimitSpec spec) {
         this(spec, TimeMeter.SYSTEM_MILLISECONDS, Ticker.systemTicker());
     }
 
-    ContactRateLimiter(RateLimitSpec spec, TimeMeter timeMeter, Ticker ticker) {
+    RateLimiter(RateLimitSpec spec, TimeMeter timeMeter, Ticker ticker) {
         this.spec = spec;
         this.timeMeter = timeMeter;
         this.buckets = Caffeine.newBuilder()

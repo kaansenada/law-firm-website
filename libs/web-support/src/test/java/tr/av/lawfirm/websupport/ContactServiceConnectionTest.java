@@ -1,0 +1,97 @@
+package tr.av.lawfirm.websupport;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.io.IOException;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+class ContactServiceConnectionTest {
+
+    private static final String TOKEN = "test-only-token-0123456789abcdefghij";
+
+    private static StubContactService stub;
+
+    @BeforeAll
+    static void start() throws IOException {
+        stub = new StubContactService();
+    }
+
+    @AfterAll
+    static void stop() throws IOException {
+        stub.close();
+    }
+
+    @Test
+    void itUsesHttp11WithShortTimeoutsAndNoRedirectsOrProxy() {
+        ContactServiceConnection connection = connectionTo(stub.url());
+
+        assertThat(connection.http.version()).isEqualTo(HttpClient.Version.HTTP_1_1);
+        assertThat(connection.http.followRedirects()).isEqualTo(HttpClient.Redirect.NEVER);
+        assertThat(connection.http.connectTimeout()).contains(Duration.ofSeconds(1));
+        assertThat(connection.http.proxy()).contains(HttpClient.Builder.NO_PROXY);
+        assertThat(connection.request("/contact-requests").build().timeout()).contains(Duration.ofSeconds(5));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"GET", "PUT"})
+    void theCallCarriesTheTokenAndAnswersWithTheStatus(String method) throws ContactServiceConnection.Failed {
+        stub.answer(302, "Location: " + stub.url() + "/elsewhere\r\n", "");
+        ContactServiceConnection connection = connectionTo(stub.url());
+        HttpRequest call = connection.request("/contact-requests/1")
+                .method(method, HttpRequest.BodyPublishers.noBody())
+                .build();
+
+        assertThat(connection.statusOf(call, type -> { })).isEqualTo(302);
+
+        assertThat(stub.received).singleElement().satisfies(request -> assertThat(request.head())
+                .startsWith(method + " /contact-requests/1 HTTP/1.1")
+                .contains("Authorization: Bearer " + TOKEN));
+    }
+
+    @Test
+    void aDroppedPostIsReportedByTypeAndNotRepeated() {
+        stub.answerRaw("", false);
+
+        assertFails(stub.url(), "java.io.IOException");
+
+        assertThat(stub.received).hasSize(1);
+    }
+
+    @Test
+    void aServiceThatIsDownIsReportedByType() throws IOException {
+        String closed;
+        try (ServerSocket socket = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
+            closed = "http://127.0.0.1:" + socket.getLocalPort();
+        }
+
+        assertFails(closed, "java.net.ConnectException");
+    }
+
+    private static void assertFails(String url, String type) {
+        ContactServiceConnection connection = connectionTo(url);
+        HttpRequest call = connection.request("/contact-requests").POST(HttpRequest.BodyPublishers.noBody()).build();
+        List<String> closeFailures = new ArrayList<>();
+
+        assertThatThrownBy(() -> connection.statusOf(call, closeFailures::add))
+                .isInstanceOfSatisfying(ContactServiceConnection.Failed.class,
+                        failed -> assertThat(failed.type()).startsWith(type))
+                .hasMessageNotContaining(TOKEN)
+                .hasNoCause();
+    }
+
+    private static ContactServiceConnection connectionTo(String url) {
+        return new ContactServiceConnection(url, TOKEN);
+    }
+}

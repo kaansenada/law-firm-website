@@ -8,7 +8,6 @@ import com.atlassian.oai.validator.model.SimpleRequest;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.ServerSocket;
-import java.net.http.HttpClient;
 import java.time.Duration;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -20,7 +19,9 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import tools.jackson.databind.json.JsonMapper;
 import tr.av.lawfirm.publicbff.common.properties.ContactServiceProperties;
+import tr.av.lawfirm.websupport.ContactServiceConnection;
 import tr.av.lawfirm.websupport.ContractValidator;
+import tr.av.lawfirm.websupport.StubContactService;
 
 @ExtendWith(OutputCaptureExtension.class)
 class ContactServiceClientTest {
@@ -129,7 +130,7 @@ class ContactServiceClientTest {
                 .isInstanceOf(ContactNotForwardedException.class);
 
         assertThat(Duration.ofNanos(System.nanoTime() - started))
-                .isBetween(ContactServiceClient.READ_TIMEOUT.minusMillis(200), ContactServiceClient.READ_TIMEOUT.plusSeconds(3));
+                .isBetween(ContactServiceConnection.READ_TIMEOUT.minusMillis(200), ContactServiceConnection.READ_TIMEOUT.plusSeconds(3));
         assertThat(stub.received).hasSize(1);
         assertThat(output).contains("contact_request.forward_failed type=java.net.http.HttpTimeoutException");
     }
@@ -146,14 +147,6 @@ class ContactServiceClientTest {
 
         assertThat(output).contains("contact_request.forward_failed type=java.net.ConnectException").doesNotContain(TOKEN);
         ContactServiceTest.assertNoPersonalData(output);
-    }
-
-    @Test
-    void itUsesHttp11WithAShortConnectTimeoutAndNoRedirects() {
-        assertThat(client.http.version()).isEqualTo(HttpClient.Version.HTTP_1_1);
-        assertThat(client.http.followRedirects()).isEqualTo(HttpClient.Redirect.NEVER);
-        assertThat(client.http.connectTimeout()).contains(Duration.ofSeconds(1));
-        assertThat(ContactServiceClient.READ_TIMEOUT).isEqualTo(Duration.ofSeconds(5));
     }
 
     private static ContactServiceClient clientFor(String url) {

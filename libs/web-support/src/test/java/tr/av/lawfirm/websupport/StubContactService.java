@@ -1,4 +1,4 @@
-package tr.av.lawfirm.publicbff.contact;
+package tr.av.lawfirm.websupport;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -12,33 +12,33 @@ import java.util.Locale;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 // WHY: a raw socket, because broken answers (dropped, cut off, stalled) are what is under test.
-class StubContactService implements AutoCloseable {
+public class StubContactService implements AutoCloseable {
 
-    record Received(String head, String body) {
+    public record Received(String head, String body) {
     }
 
-    final List<Received> received = new CopyOnWriteArrayList<>();
+    public final List<Received> received = new CopyOnWriteArrayList<>();
 
     private final ServerSocket listener = new ServerSocket(0, 50, InetAddress.getLoopbackAddress());
     private final List<Socket> open = new CopyOnWriteArrayList<>();
     private volatile String reply = "";
     private volatile boolean keepOpen;
 
-    StubContactService() throws IOException {
+    public StubContactService() throws IOException {
         Thread.ofVirtual().start(this::accept);
     }
 
-    String url() {
+    public String url() {
         return "http://127.0.0.1:" + listener.getLocalPort();
     }
 
-    void answer(int status, String headers, String body) {
+    public void answer(int status, String headers, String body) {
         answerRaw("HTTP/1.1 " + status + " X\r\n" + headers + "Content-Length: "
                 + body.getBytes(StandardCharsets.UTF_8).length + "\r\nConnection: close\r\n\r\n" + body, false);
     }
 
     // WHY: an empty reply drops the connection once the request is read; keepOpen leaves the client waiting.
-    void answerRaw(String raw, boolean stayOpen) {
+    public void answerRaw(String raw, boolean stayOpen) {
         received.clear();
         reply = raw;
         keepOpen = stayOpen;

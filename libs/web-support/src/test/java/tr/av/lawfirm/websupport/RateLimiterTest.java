@@ -1,4 +1,4 @@
-package tr.av.lawfirm.publicbff.contact;
+package tr.av.lawfirm.websupport;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -8,9 +8,8 @@ import java.time.Duration;
 import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.Test;
-import tr.av.lawfirm.publicbff.common.properties.RateLimitSpec;
 
-class ContactRateLimiterTest {
+class RateLimiterTest {
 
     static final class ManualTime implements TimeMeter, Ticker {
         final AtomicLong nanos = new AtomicLong();
@@ -22,8 +21,8 @@ class ContactRateLimiterTest {
     }
 
     private final ManualTime time = new ManualTime();
-    private final ContactRateLimiter limiter =
-            new ContactRateLimiter(RateLimitSpec.parse("5/10m"), time, time);
+    private final RateLimiter limiter =
+            new RateLimiter(RateLimitSpec.parse("5/10m"), time, time);
 
     @Test
     void allowsABurstOfFiveThenAsksToRetryAfterTwoMinutes() {
@@ -51,7 +50,7 @@ class ContactRateLimiterTest {
 
     @Test
     void retryAfterIsAlwaysAtLeastOneSecond() {
-        ContactRateLimiter fast = new ContactRateLimiter(RateLimitSpec.parse("1/1s"), time, time);
+        RateLimiter fast = new RateLimiter(RateLimitSpec.parse("1/1s"), time, time);
         fast.tryAcquire("k");
         time.advance(Duration.ofMillis(999));
         assertThat(fast.tryAcquire("k")).isEqualTo(OptionalLong.of(1));
