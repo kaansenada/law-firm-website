@@ -22,7 +22,8 @@ class StartupSettingsTest {
     private static final String SALT_AND_HASH = "SECRETsecretSECRETsecretSECRETsecretSECRETsecretSECRE";
 
     @Configuration(proxyBeanMethods = false)
-    @EnableConfigurationProperties({StaffAccountProperties.class, ContactServiceProperties.class})
+    @EnableConfigurationProperties({StaffAccountProperties.class, ContactServiceProperties.class,
+            StaffLoginProperties.class})
     static class SettingsOnly {
     }
 
@@ -37,6 +38,8 @@ class StartupSettingsTest {
             "account.password-hash | $2x$10$" + SALT_AND_HASH + " | STAFF_PASSWORD_HASH must be a bcrypt hash",
             "account.password-hash | $2b$10$SECRETtooShort | STAFF_PASSWORD_HASH must be a bcrypt hash",
             "account.password-hash | \"$2b$10$" + SALT_AND_HASH + "\" | STAFF_PASSWORD_HASH must be a bcrypt hash",
+            "login.rate-limit | - | STAFF_LOGIN_RATE_LIMIT must look like 5/10m",
+            "login.rate-limit | secret-five-per-minute | STAFF_LOGIN_RATE_LIMIT must look like 5/10m",
             "contact-service.url | - | CONTACT_SERVICE_URL must look like",
             "contact-service.url | secret-token-in-the-wrong-variable | CONTACT_SERVICE_URL must look like",
             "contact-service.token | - | CONTACT_SERVICE_STAFF_TOKEN needs",

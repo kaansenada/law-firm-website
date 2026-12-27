@@ -3,6 +3,7 @@ package tr.av.lawfirm.staffbff;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.atlassian.oai.validator.model.Request;
+import jakarta.servlet.ServletContext;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -13,17 +14,20 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import tr.av.lawfirm.websupport.ContractValidator;
 
 // WHY: real HTTP, because the cookies, the security filters and the session come from the running server.
 @ExtendWith(OutputCaptureExtension.class)
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@Import(TestRoutes.class)
+@Import(FailingRoute.class)
 class ClosedByDefaultTest {
 
     private static final ContractValidator CONTRACT = new ContractValidator("staff-bff.yaml");
@@ -32,8 +36,17 @@ class ClosedByDefaultTest {
 
     private final HttpClient http = HttpClient.newHttpClient();
 
+    @Autowired
+    private ServletContext context;
+
     @LocalServerPort
     private int port;
+
+    @DynamicPropertySource
+    static void account(DynamicPropertyRegistry registry) {
+        TestAccount.register(registry);
+        registry.add("staff.login.rate-limit", () -> "1000/1m");
+    }
 
     @Test
     void healthIsOpenWithoutDetails() throws Exception {
@@ -66,12 +79,12 @@ class ClosedByDefaultTest {
 
     @Test
     void aLoggedInCallerGets200WithAProtectedSessionCookie() throws Exception {
-        HttpResponse<String> login = send("GET", "/test/login");
-        assertThat(cookies(login)).singleElement().satisfies(cookie -> assertThat(cookie)
-                .startsWith("STAFF_SESSION=")
-                .contains("Path=/", "Secure", "HttpOnly", "SameSite=Strict")
-                .doesNotContain("Max-Age", "Expires"));
-        assertThat(login.body()).as("seconds without use").isEqualTo("1800");
+        HttpResponse<String> login = logIn();
+        assertThat(cookies(login)).filteredOn(cookie -> cookie.startsWith("STAFF_SESSION="))
+                .singleElement().satisfies(cookie -> assertThat(cookie)
+                        .contains("Path=/", "Secure", "HttpOnly", "SameSite=Strict")
+                        .doesNotContain("Max-Age", "Expires"));
+        assertThat(context.getSessionTimeout()).as("minutes without use").isEqualTo(30);
 
         HttpResponse<String> response = send("GET", "/api/v1/session", "Cookie", session(login));
 
@@ -125,7 +138,7 @@ class ClosedByDefaultTest {
             "POST, /logout"})
     void aChangeWithoutTheMatchingCsrfTokenIsRefusedWithOrWithoutASession(String method, String path)
             throws Exception {
-        String session = session(send("GET", "/test/login"));
+        String session = session(logIn());
 
         for (String[] headers : new String[][] {
                 {},
@@ -152,7 +165,7 @@ class ClosedByDefaultTest {
 
     @Test
     void anUnknownPathIsTheContracts404ForALoggedInCaller() throws Exception {
-        HttpResponse<String> response = send("GET", "/api/v1/unknown", "Cookie", session(send("GET", "/test/login")));
+        HttpResponse<String> response = send("GET", "/api/v1/unknown", "Cookie", session(logIn()));
 
         assertProblem(response, 404, "Mesaj bulunamadı",
                 "Bu mesaj artık yok. Saklama süresi dolduğu için silinmiş olabilir.");
@@ -163,7 +176,7 @@ class ClosedByDefaultTest {
     @Test
     void anUnexpectedFailureIsTheContractsGeneric500() throws Exception {
         HttpResponse<String> response = send("GET", "/api/v1/test-failure",
-                "Cookie", session(send("GET", "/test/login")));
+                "Cookie", session(logIn()));
 
         assertProblem(response, 500, "Beklenmeyen bir hata oluştu", "Lütfen daha sonra tekrar deneyin.");
         CONTRACT.assertResponseMatches("/api/v1/session", Request.Method.GET, response);
@@ -189,12 +202,19 @@ class ClosedByDefaultTest {
         return http.send(request.build(), HttpResponse.BodyHandlers.ofString());
     }
 
+    private HttpResponse<String> logIn() throws IOException, InterruptedException {
+        Browser browser = new Browser(port);
+        browser.get("/api/v1/session");
+        return browser.logIn(TestAccount.USERNAME, TestAccount.PASSWORD);
+    }
+
     private static List<String> cookies(HttpResponse<String> response) {
         return response.headers().allValues("Set-Cookie");
     }
 
     private static String session(HttpResponse<String> login) {
-        return cookies(login).getFirst().split(";")[0];
+        return cookies(login).stream().filter(cookie -> cookie.startsWith("STAFF_SESSION="))
+                .findFirst().orElseThrow().split(";")[0];
     }
 
     private static void assertNoStore(HttpResponse<String> response) {

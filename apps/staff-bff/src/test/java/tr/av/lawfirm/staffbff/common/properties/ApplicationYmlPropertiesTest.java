@@ -19,9 +19,10 @@ class ApplicationYmlPropertiesTest {
             assertThat(binder.bind("staff.account.password-hash", String.class).get()).isEqualTo("$2b$10$hash");
             assertThat(binder.bind("staff.contact-service.url", String.class).get()).isEqualTo("http://service:8082");
             assertThat(binder.bind("staff.contact-service.token", String.class).get()).isEqualTo("token");
+            assertThat(binder.bind("staff.login.rate-limit", String.class).get()).isEqualTo("1/1h");
             assertThat(binder.bind("server.tomcat.remoteip.internal-proxies", String.class).get()).isEqualTo("10.0.0.1/32");
         }, "STAFF_USERNAME=name", "STAFF_PASSWORD_HASH=$2b$10$hash", "CONTACT_SERVICE_URL=http://service:8082",
-                "CONTACT_SERVICE_STAFF_TOKEN=token", "TRUSTED_PROXIES=10.0.0.1/32");
+                "CONTACT_SERVICE_STAFF_TOKEN=token", "TRUSTED_PROXIES=10.0.0.1/32", "STAFF_LOGIN_RATE_LIMIT=1/1h");
     }
 
     @Test

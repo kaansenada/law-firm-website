@@ -3,9 +3,13 @@ package tr.av.lawfirm.staffbff.common;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import tr.av.lawfirm.websupport.Problems;
+import tr.av.lawfirm.websupport.TooManyRequestsException;
 
 public enum StaffProblem {
 
+    LOGIN_FAILED(HttpStatus.UNAUTHORIZED, "Giriş yapılamadı", "Kullanıcı adı veya şifre hatalı."),
+    TOO_MANY_ATTEMPTS(HttpStatus.TOO_MANY_REQUESTS, "Çok fazla istek",
+            "Kısa sürede çok fazla giriş denemesi yapıldı. Lütfen bir süre sonra tekrar deneyiniz."),
     NOT_LOGGED_IN(HttpStatus.UNAUTHORIZED, "Oturum açmanız gerekiyor",
             "Oturumunuz yok veya süresi dolmuş. Lütfen tekrar giriş yapınız."),
     REFUSED(HttpStatus.FORBIDDEN, "İstek reddedildi",
@@ -21,6 +25,10 @@ public enum StaffProblem {
         this.status = status;
         this.title = title;
         this.detail = detail;
+    }
+
+    public TooManyRequestsException retryAfter(long seconds) {
+        return new TooManyRequestsException(seconds, title, detail);
     }
 
     public ProblemDetail body() {

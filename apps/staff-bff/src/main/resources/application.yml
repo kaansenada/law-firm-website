@@ -54,6 +54,8 @@ staff:
   account:
     username: ${STAFF_USERNAME:}
     password-hash: ${STAFF_PASSWORD_HASH:}
+  login:
+    rate-limit: ${STAFF_LOGIN_RATE_LIMIT:5/10m}
   contact-service:
     url: ${CONTACT_SERVICE_URL:http://localhost:8082}
     token: ${CONTACT_SERVICE_STAFF_TOKEN:}
