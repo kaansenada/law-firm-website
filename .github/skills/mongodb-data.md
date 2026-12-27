@@ -1,5 +1,7 @@
 # Skill: MongoDB data rules
 
+Only `services/contact-service` connects to MongoDB. No BFF does (ADR 0006).
+
 ## Collections
 
 ### `contact_requests`
@@ -38,5 +40,5 @@ The `website` honeypot field and the visitor's IP address are **never** stored.
 - Rate-limit counters (in memory).
 
 ## Setup
-Indexes are created by `infra/compose/mongo-init/init.js` and also checked at BFF startup,
+Indexes are created by `infra/compose/mongo-init/init.js` and also checked when the contact service starts,
 so a fresh database and an existing one end up the same.

@@ -1,11 +1,11 @@
 # Skill: Contract-first with OpenAPI
 
 ## The rule
-`contracts/public-bff.yaml` is written **before** code. The backend implements it and the
-frontend generates types from it. Only the backend-bff agent edits it.
+Each backend has one file in `contracts/`, written **before** code. The backend implements it. A frontend generates
+types from its own BFF's file only, and never uses `contact-service.yaml`. Only the backend-bff agent edits contracts.
 
 ## Conventions
-- OpenAPI 3.1. All paths start with `/api/v1`.
+- OpenAPI 3.1. BFF paths start with `/api/v1`; internal services have no prefix.
 - Property names are camelCase; schema names are PascalCase nouns (`ContactRequest`, `Review`).
 - Nullable fields use `type: [string, 'null']`. Never leave a field out instead of sending `null`.
 - Errors use `application/problem+json` (RFC 9457).

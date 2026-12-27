@@ -20,13 +20,14 @@ Checkbox text: *"[Aydınlatma Metni](/kvkk-aydinlatma-metni)'ni okudum."*
   kişisel bilgileri paylaşmayınız."*
 
 ## Notice versions
-- The server keeps the current version (`PRIVACY_NOTICE_CURRENT_VERSION`).
+- The contact service keeps the current version (`PRIVACY_NOTICE_CURRENT_VERSION`).
 - If the client sends an older version → 409. The frontend asks the visitor to reload the page.
 - Store the version and `acknowledgedAt` with each request.
 
 ## Retention and logs
 - Delete requests after `CONTACT_RETENTION_DAYS` (MongoDB TTL index).
 - Never log name, email, phone or message text.
+- The public BFF can submit a message but never read one.
 - Email notifications to the firm contain the message. Treat the mailbox as a place where data is stored.
 
 ## Hosting

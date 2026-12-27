@@ -1,4 +1,4 @@
-# Skill: Java + Spring Boot BFF conventions
+# Skill: Java + Spring Boot conventions (BFFs and services)
 
 ## Project
 - Java 21, Maven Wrapper (`./mvnw`), **Spring Boot 4.2**. Boot 4 renamed starters, test packages
@@ -6,24 +6,21 @@
   `docs/adr/0003-bff-scaffold-spring-boot-4.md`.
 - The root `pom.xml` is the parent of every Java module: it holds the shared versions and the Checkstyle setup.
   Run Maven from the repo root; `-pl apps/public-bff` picks one module.
-- Base package of the public BFF: `tr.av.lawfirm.publicbff` (placeholder; rename when the firm's domain is known).
+- Base packages: `tr.av.lawfirm.publicbff`, `.contactservice` and `.websupport` (placeholders; rename when the firm's domain is known).
+- `libs/web-support` holds code that more than one backend uses. No business rules, MongoDB or mail there.
+- A BFF has no database or mail dependency; messages belong to `services/contact-service` (ADR 0006).
 - **Package by feature**, not by layer:
-  ```
-  contact/   ContactController, ContactRequest (record), ContactService, ContactRequestDocument, ContactRequestRepository
-  reviews/   ReviewsController, ReviewsService, PlacesClient, PlacesMapper, dto/
-  office/    OfficeController, OfficeService
-  privacy/   PrivacyNoticeService
-  common/    ApiExceptionHandler, CorsConfig, properties/
-  ```
+  for example `contact/`, `reviews/` and `office/`, plus `common/`. Each module's README has its package map.
 
 ## Code rules
-- DTOs are `record`s whose field names match `contracts/public-bff.yaml`.
+- DTOs are `record`s whose field names match the module's file in `contracts/`.
 - Validate with Jakarta Bean Validation on the record (`@NotBlank`, `@Size`, `@Email`, `@AssertTrue`).
   Put `@Valid` on the controller parameter.
 - Configuration goes in `@ConfigurationProperties` records, never scattered `@Value` fields.
 - Use constructor injection only, with no field `@Autowired`.
 - Keep controllers thin: they map HTTP to a service call and nothing more.
-- Call external APIs through `RestClient` with explicit connect and read timeouts.
+- Call other systems through the JDK `HttpClient` (directly or under `RestClient`), with explicit connect and read timeouts.
+  Never `HttpURLConnection`: it can silently repeat a failed POST.
 
 ## Turkish locale trap
 The development machine runs with the `tr_TR` locale, where `"i".toUpperCase()` is `"İ"` and
@@ -44,7 +41,6 @@ The development machine runs with the `tr_TR` locale, where `"i".toUpperCase()` 
 
 ## Testing
 - `@WebMvcTest` for controllers, plain JUnit for services and mappers.
-- WireMock for the Google Places API, Testcontainers for MongoDB.
-- A contract test validates real responses against `contracts/public-bff.yaml`
-  (for example with `swagger-request-validator`).
-- `mvn verify` must pass before a handoff.
+- WireMock for the Google Places API and the contact service, Testcontainers for MongoDB.
+- Contract tests validate each backend's real responses, and each BFF's calls to a service, against the files in `contracts/`.
+- `./mvnw verify` must pass before a handoff.

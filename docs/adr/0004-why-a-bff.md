@@ -1,6 +1,6 @@
 # ADR 0004: Why there is a BFF
 
-**Status:** ACCEPTED (2026-12-26)
+**Status:** ACCEPTED (2026-12-26). ADR 0006 replaces the last consequence and moves storage and mail out of the BFF.
 
 ## Context
 ADR 0001 chose Java and Spring Boot for the BFF (backend for frontend), but not why the site has one.

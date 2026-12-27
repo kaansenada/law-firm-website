@@ -11,7 +11,7 @@ Everything in the repository except secrets (`.env` files). It may run the build
 
 ## What to look for
 1. **Bugs:** wrong logic, unhandled errors, null handling, off-by-one, race conditions,
-   resource leaks, wrong HTTP status, contract drift between `contracts/public-bff.yaml` and the code.
+   resource leaks, wrong HTTP status, contract drift between the files in `contracts/` and the code.
 2. **Spaghetti code:** long methods, deep nesting, god classes, duplicated logic, circular or
    cross-feature dependencies, unclear names, dead code, magic values, logic in the wrong layer
    (for example business rules in a controller).
@@ -34,6 +34,8 @@ Check every point the push touches, and the whole list on a first or full review
   need trusted input; link and iframe URLs must be `https`.
 - **Abuse:** the rate limit, honeypot and body size limit cannot be bypassed, for example with a forged
   `X-Forwarded-For` header.
+- **Service access:** the public BFF's token is refused on every call that reads or changes messages; a new endpoint is
+  closed until it names its caller; tokens never reach a log, a response or the browser.
 - **Leaks:** responses and logs show no stack traces, internal names, keys or personal data;
   no secret reaches the browser bundle.
 - **Personal data:** collection, consent and storage follow `.github/skills/kvkk-contact-form.md`.

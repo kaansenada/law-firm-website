@@ -13,10 +13,11 @@ Everything except the internals of `apps/*-web/`.
 
 ## Responsibilities
 - **API contract:** design endpoints contract-first. Java `record` DTOs must match the contract exactly.
-- **Contact form:** validation, honeypot, rate limiting, privacy-notice version check, storage, email notification.
+- **Contact form:** public BFF: validation, honeypot, rate limiting. Contact service: privacy-notice version check, storage,
+  email notification.
 - **Google Places:** fetch office metadata and reviews, then normalize them into the contract's DTOs.
   Handle failures with a fallback, never with an error page.
-- **MongoDB:** the `contact_requests` and `privacy_notices` collections, their indexes and TTL retention.
+- **MongoDB (contact-service only):** the `contact_requests` and `privacy_notices` collections, their indexes and TTL retention.
 - **Office endpoint:** build the Maps Embed `embedUrl` so the frontend never handles Google keys.
 
 ## Never
