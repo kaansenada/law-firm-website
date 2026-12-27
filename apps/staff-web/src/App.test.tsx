@@ -1,7 +1,6 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter, useLocation } from 'react-router';
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import App from './App';
+import { currentAddress, messagePage, renderApp } from './testing/renderApp';
 
 interface Backend {
   isLoggedIn: boolean;
@@ -15,7 +14,8 @@ let backend: Backend;
 let fetchMock: ReturnType<typeof stubBackend>;
 
 function stubBackend() {
-  const mock = vi.fn(async (_url: string, init: RequestInit) => {
+  const mock = vi.fn(async (url: string, init: RequestInit) => {
+    if (url.startsWith('/api/v1/messages')) return messagePage([]);
     if (init.method === 'POST') {
       const response = await backend.loginAnswer();
       if (response.ok) backend.isLoggedIn = true;
@@ -30,21 +30,6 @@ function stubBackend() {
   return mock;
 }
 
-function CurrentAddress() {
-  const { pathname, search } = useLocation();
-  return <output aria-label="address">{`${pathname}${search}`}</output>;
-}
-
-function open(address: string) {
-  render(
-    <MemoryRouter initialEntries={[address]}>
-      <App />
-      <CurrentAddress />
-    </MemoryRouter>,
-  );
-}
-
-const address = () => screen.getByLabelText('address').textContent;
 const passwordInput = () => screen.getByLabelText<HTMLInputElement>('Şifre');
 const sentLogins = () => fetchMock.mock.calls.filter(([, init]) => init.method === 'POST').length;
 const logoutButton = () => screen.findByRole('button', { name: 'Çıkış' });
@@ -73,7 +58,7 @@ afterEach(() => {
 describe('login', () => {
   it('shows one message for a wrong login and clears the password', async () => {
     backend.loginAnswer = () => new Response('{}', { status: 401 });
-    open('/giris');
+    renderApp('/giris');
 
     await submitLogin();
 
@@ -84,16 +69,33 @@ describe('login', () => {
 
   it('says how long to wait after too many attempts', async () => {
     backend.loginAnswer = () => new Response('{}', { status: 429, headers: { 'Retry-After': '540' } });
-    open('/giris');
+    renderApp('/giris');
 
     await submitLogin();
 
     expect((await screen.findByRole('alert')).textContent).toContain('9 dakika sonra');
   });
 
+  it.each([
+    ['the service fails', () => new Response('{}', { status: 500 }), 'Giriş şu anda yapılamıyor. Lütfen daha sonra tekrar deneyiniz.'],
+    [
+      'no answer comes',
+      () => Promise.reject(new TypeError('fetch failed')),
+      'Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyiniz.',
+    ],
+  ])('says so when %s', async (_case, loginAnswer, text) => {
+    backend.loginAnswer = loginAnswer;
+    renderApp('/giris');
+
+    await submitLogin();
+
+    expect((await screen.findByRole('alert')).textContent).toBe(text);
+    expect(passwordInput().value).toBe('');
+  });
+
   it('sends one request when submitted twice', async () => {
     backend.loginAnswer = () => new Promise(() => {});
-    open('/giris');
+    renderApp('/giris');
 
     await submitLogin();
     fireEvent.submit(passwordInput().closest('form')!);
@@ -104,22 +106,22 @@ describe('login', () => {
 
   it('sends a logged-in user on to the inbox', async () => {
     backend.isLoggedIn = true;
-    open('/giris');
+    renderApp('/giris');
 
     await logoutButton();
-    expect(address()).toBe('/');
+    expect(currentAddress()).toBe('/');
   });
 
   it('returns to the wanted page after login', async () => {
-    open('/?durum=ANSWERED&sayfa=2');
+    renderApp('/?durum=yanitlandi');
     expect(await screen.findByLabelText('Kullanıcı adı')).toBeTruthy();
-    expect(address()).toBe('/giris');
+    expect(currentAddress()).toBe('/giris');
     expect(screen.queryByText(ENDED_NOTICE)).toBeNull();
 
     await submitLogin();
 
     await logoutButton();
-    expect(address()).toBe('/?durum=ANSWERED&sayfa=2');
+    expect(currentAddress()).toBe('/?durum=yanitlandi');
   });
 });
 
@@ -133,7 +135,7 @@ describe('logout', () => {
       backend.isLoggedIn = false;
       return new Response(null, { status: 204 });
     };
-    open('/');
+    renderApp('/');
 
     fireEvent.click(await logoutButton());
 
@@ -146,21 +148,21 @@ describe('logout', () => {
       backend.isLoggedIn = false;
       return new Response('{}', { status: 401 });
     };
-    open('/');
+    renderApp('/');
 
     fireEvent.click(await logoutButton());
 
     expect(await screen.findByText(ENDED_NOTICE)).toBeTruthy();
-    expect(address()).toBe('/giris');
+    expect(currentAddress()).toBe('/giris');
   });
 
   it('stays and says so when the logout fails', async () => {
     backend.logoutAnswer = () => new Response('{}', { status: 500 });
-    open('/');
+    renderApp('/');
 
     fireEvent.click(await logoutButton());
 
     await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('Çıkış yapılamadı'));
-    expect(address()).toBe('/');
+    expect(currentAddress()).toBe('/');
   });
 });

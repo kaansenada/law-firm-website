@@ -58,6 +58,13 @@ const LINKED_VALUES = [
     ],
   },
   {
+    name: 'highest inbox page number',
+    copies: [
+      ['apps/staff-web/src/lib/inboxAddress.ts', /HIGHEST_PAGE = (\d+);/],
+      ['contracts/staff-bff.yaml', /maximum: (\d+), default: 1 /],
+    ],
+  },
+  {
     name: 'default login attempts',
     copies: [
       ['apps/staff-bff/src/main/resources/application.yml', /STAFF_LOGIN_RATE_LIMIT:(\d+)\/\d+m\}/],

@@ -3,6 +3,9 @@ import type { components } from './schema';
 
 export type Credentials = components['schemas']['Credentials'];
 export type Session = components['schemas']['Session'];
+export type MessagePage = components['schemas']['MessagePage'];
+export type MessageRow = components['schemas']['MessageRow'];
+export type MessageStatus = components['schemas']['MessageStatus'];
 
 export const REQUEST_TIMEOUT_MS = 15_000;
 
@@ -91,6 +94,13 @@ async function change(method: Exclude<Method, 'GET'>, path: string, body?: unkno
   }
   const result = await send(method, path, body);
   return result.kind === 'ok' ? { kind: 'ok', data: undefined } : result;
+}
+
+export async function listMessages(status: MessageStatus, page: number): Promise<Result<MessagePage>> {
+  const result = await send('GET', `/messages?${new URLSearchParams({ status, page: String(page) })}`);
+  if (result.kind !== 'ok') return reportEndedSession(result);
+  const messages = await readJson<MessagePage>(result.data);
+  return Array.isArray(messages?.items) ? { kind: 'ok', data: messages } : { kind: 'serverError' };
 }
 
 export function logIn(credentials: Credentials): Promise<Result> {

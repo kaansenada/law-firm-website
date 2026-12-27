@@ -3,10 +3,10 @@ import { useLocation, useNavigate } from 'react-router';
 import { formatWait } from '../../../public-web/src/lib/contact/validation';
 import LoginField from '../components/LoginField';
 import { getSession, logIn, type Failure } from '../lib/api/client';
+import { NO_ANSWER } from '../lib/messages';
 import { safeReturnPath, type LoginState } from '../lib/navigation';
 import { usePageTitle } from '../lib/usePageTitle';
 
-const NO_ANSWER = 'Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyiniz.';
 const SERVER_ERROR = 'Giriş şu anda yapılamıyor. Lütfen daha sonra tekrar deneyiniz.';
 
 function failureMessage(failure: Failure): string {

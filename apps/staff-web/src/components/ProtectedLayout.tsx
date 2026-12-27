@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router';
 import { getSession, logOut, onSessionEnded } from '../lib/api/client';
+import LoadFailure from './LoadFailure';
 import { LOGIN_PATH, type LoginState } from '../lib/navigation';
 import { usePageTitle } from '../lib/usePageTitle';
 
@@ -16,6 +17,11 @@ export default function ProtectedLayout() {
   const from = `${location.pathname}${location.search}`;
   usePageTitle('Mesajlar');
 
+  const leaveAsEnded = useCallback(() => {
+    const state: LoginState = { from, sessionEnded: true };
+    void navigate(LOGIN_PATH, { replace: true, state });
+  }, [from, navigate]);
+
   const checkSession = useCallback(async () => {
     setAccess('checking');
     const result = await getSession();
@@ -26,13 +32,13 @@ export default function ProtectedLayout() {
     void checkSession();
   }, [checkSession]);
 
+  // WHY: during a logout another call can get 401 first, and that is not an expired session.
   useEffect(
     () =>
       onSessionEnded(() => {
-        const state: LoginState = { from, sessionEnded: true };
-        void navigate(LOGIN_PATH, { replace: true, state });
+        if (!leavingRef.current) leaveAsEnded();
       }),
-    [from, navigate],
+    [leaveAsEnded],
   );
 
   async function handleLogOut() {
@@ -44,7 +50,8 @@ export default function ProtectedLayout() {
     leavingRef.current = false;
     setIsLeaving(false);
     if (result.kind === 'ok') void navigate(LOGIN_PATH, { replace: true });
-    else if (result.kind !== 'unauthorized') setLogoutFailed(true);
+    else if (result.kind === 'unauthorized') leaveAsEnded();
+    else setLogoutFailed(true);
   }
 
   if (access === 'denied') {
@@ -58,14 +65,10 @@ export default function ProtectedLayout() {
         {access === 'checking' ? (
           <p role="status">Yükleniyor…</p>
         ) : (
-          <>
-            <p className="status status--error" role="alert">
-              Sunucudan yanıt alınamadı. Lütfen daha sonra tekrar deneyiniz.
-            </p>
-            <button type="button" className="button" onClick={() => void checkSession()}>
-              Tekrar dene
-            </button>
-          </>
+          <LoadFailure
+            message="Sunucudan yanıt alınamadı. Lütfen daha sonra tekrar deneyiniz."
+            onRetry={() => void checkSession()}
+          />
         )}
       </main>
     );
