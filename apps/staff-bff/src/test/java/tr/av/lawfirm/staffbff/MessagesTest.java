@@ -108,7 +108,7 @@ class MessagesTest {
         HttpResponse<String> response = browser.get(LIST);
 
         assertAnswer(response, Request.Method.GET, "/api/v1/messages", 200);
-        assertThat(parsed(response).get("items").get(0).get("preview").asString()).isEqualTo(emoji.repeat(100));
+        assertThat(parsed(response).get("items").get(0).get("preview").asString()).isEqualTo(emoji.repeat(99) + "…");
     }
 
     @ParameterizedTest
