@@ -95,6 +95,17 @@ class ContactServiceContractTest {
         ContactRequestServiceTest.assertNoPersonalData(output);
     }
 
+    @Test
+    void paddedValuesAreStoredStrippedAndABlankPhoneAsNone() throws Exception {
+        String padded = VALID.replace("\"Ayşe Yılmaz\"", "\"  Ayşe Yılmaz  \"").replace("\"phone\":null", "\"phone\":\"       \"");
+
+        assertThat(create(padded).getStatus()).isEqualTo(201);
+
+        assertThat(mongo.findAll(Document.class, ContactRequestDocument.COLLECTION)).singleElement()
+                .satisfies(doc -> assertThat(doc.getString("fullName")).isEqualTo("Ayşe Yılmaz"))
+                .satisfies(doc -> assertThat(doc).doesNotContainKey("phone"));
+    }
+
     // WHY: the BFF validates too; these rules protect the stored data from any other caller.
     @ParameterizedTest
     @ValueSource(strings = {
