@@ -15,8 +15,9 @@ const LINKED_VALUES = [
       ['services/contact-service/src/main/resources/application.yml', /PRIVACY_NOTICE_CURRENT_VERSION:([^}]+)\}/],
       ['infra/compose/.env.example', /^PRIVACY_NOTICE_CURRENT_VERSION=(.+)$/m],
       ['infra/compose/compose.yaml', /PRIVACY_NOTICE_CURRENT_VERSION:-([^}]+)\}/],
-      ['contracts/contact-service.yaml', /privacyNoticeVersion: "([^"]+)"/],
-      ['contracts/public-bff.yaml', /privacyNoticeVersion: "([^"]+)"/],
+      // WHY: any year and month on its own in these files is a notice version, wherever the example sits.
+      ['contracts/contact-service.yaml', /(?<![-\d])(\d{4}-\d{2})(?![-\d])/],
+      ['contracts/public-bff.yaml', /(?<![-\d])(\d{4}-\d{2})(?![-\d])/],
     ],
   },
   {
@@ -39,7 +40,12 @@ const LINKED_VALUES = [
 ];
 
 for (const { name, copies } of LINKED_VALUES) {
-  const found = copies.map(([path, pattern]) => ({ path, value: read(path).match(pattern)?.[1].trim() }));
+  const found = copies.flatMap(([path, pattern]) => {
+    const text = read(path);
+    const matches = [...text.matchAll(new RegExp(pattern.source, `${pattern.flags}g`))];
+    if (matches.length === 0) return [{ path, value: undefined }];
+    return matches.map((match) => ({ path: `${path}:${text.slice(0, match.index).split('\n').length}`, value: match[1].trim() }));
+  });
   for (const { path, value } of found) {
     if (value === undefined) problems.push(`${path}: "${name}" was not found; update LINKED_VALUES in scripts/check-habits.mjs`);
   }
