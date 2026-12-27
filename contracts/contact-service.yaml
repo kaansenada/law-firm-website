@@ -54,7 +54,7 @@ paths:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
               example:
-                title: Aydınlatma metni güncellendi
+                title: Conflict
                 status: 409
         '500':
           $ref: '#/components/responses/InternalError'

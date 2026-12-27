@@ -8,6 +8,7 @@ ARG MODULE
 COPY pom.xml .
 COPY libs/web-support/pom.xml libs/web-support/pom.xml
 COPY apps/public-bff/pom.xml apps/public-bff/pom.xml
+COPY services/contact-service/pom.xml services/contact-service/pom.xml
 # WHY: the sibling libraries are built from source below, so they cannot be downloaded here; the cache is locked because compose builds both images at once.
 RUN --mount=type=cache,target=/root/.m2,sharing=locked mvn -B -q dependency:go-offline -pl "$MODULE" -am -DexcludeGroupIds=tr.av.lawfirm
 COPY libs/web-support/src libs/web-support/src

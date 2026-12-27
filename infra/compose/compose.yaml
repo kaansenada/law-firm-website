@@ -6,7 +6,7 @@ services:
     restart: unless-stopped
     environment:
       MONGO_INITDB_DATABASE: lawfirm
-      # WHY: mongo-init/init.js reads these, so .env stays the single source for the BFF and MongoDB.
+      # WHY: mongo-init/init.js reads these, so .env stays the single source for the contact service and MongoDB.
       PRIVACY_NOTICE_CURRENT_VERSION: ${PRIVACY_NOTICE_CURRENT_VERSION:-2026-12}
       CONTACT_RETENTION_DAYS: ${CONTACT_RETENTION_DAYS:-365}
     ports:
@@ -22,6 +22,7 @@ services:
       retries: 5
       start_period: 20s
 
+  # WHY: each app lists its own variables, never env_file, so one app never holds another's secrets.
   public-bff:
     build:
       context: ../..
@@ -29,12 +30,58 @@ services:
       args:
         MODULE: apps/public-bff
     restart: unless-stopped
-    env_file: .env
+    # WHY: a key without a value passes it from .env and leaves it unset when absent, so application.yml keeps the defaults.
     environment:
-      # WHY: this stack is local only and Mailpit has no TLS; the BFF itself requires STARTTLS by default.
-      MAIL_STARTTLS_REQUIRED: ${MAIL_STARTTLS_REQUIRED:-false}
+      CONTACT_SERVICE_URL: http://contact-service:8082
+      CONTACT_SERVICE_PUBLIC_TOKEN:
+      CONTACT_RATE_LIMIT:
+      TRUSTED_PROXIES:
+      CORS_ALLOWED_ORIGINS:
+      GOOGLE_PLACES_API_KEY:
+      GOOGLE_PLACE_ID:
+      GOOGLE_PLACES_LANGUAGE:
+      GOOGLE_PLACES_TIMEOUT_MS:
+      GOOGLE_MAPS_EMBED_API_KEY:
+      REVIEWS_ENABLED:
+      REVIEWS_SAMPLE_DATA:
+      REVIEWS_CACHE_TTL:
+      OFFICE_NAME:
+      OFFICE_ADDRESS:
+      OFFICE_PHONE:
+      OFFICE_MAP_QUERY:
+      OFFICE_OPENING_HOURS:
+      OFFICE_LATITUDE:
+      OFFICE_LONGITUDE:
     ports:
       - "127.0.0.1:8080:8080"
+    depends_on:
+      # WHY: not service_healthy: the site must start and serve office data while the contact service is down.
+      contact-service:
+        condition: service_started
+
+  # WHY: no ports: only the other containers may reach it.
+  contact-service:
+    build:
+      context: ../..
+      dockerfile: infra/compose/java-app.Dockerfile
+      args:
+        MODULE: services/contact-service
+    restart: unless-stopped
+    environment:
+      CONTACT_SERVICE_PUBLIC_TOKEN:
+      CONTACT_SERVICE_STAFF_TOKEN:
+      MONGODB_URI:
+      PRIVACY_NOTICE_CURRENT_VERSION:
+      CONTACT_RETENTION_DAYS:
+      CONTACT_NOTIFY_TO:
+      CONTACT_NOTIFICATION_RETRY_INTERVAL:
+      MAIL_FROM:
+      MAIL_HOST:
+      MAIL_PORT:
+      MAIL_USERNAME:
+      MAIL_PASSWORD:
+      # WHY: this stack is local only and Mailpit has no TLS; the service itself requires STARTTLS by default.
+      MAIL_STARTTLS_REQUIRED: ${MAIL_STARTTLS_REQUIRED:-false}
     depends_on:
       mongo:
         condition: service_healthy

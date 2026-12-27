@@ -2,11 +2,10 @@ package tr.av.lawfirm.publicbff.contact;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import java.nio.charset.StandardCharsets;
@@ -26,11 +25,9 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import tr.av.lawfirm.publicbff.OpenApiContract;
-import tr.av.lawfirm.publicbff.privacy.PrivacyNoticeService;
-import tr.av.lawfirm.websupport.ClockConfig;
 
 @WebMvcTest(ContactController.class)
-@Import({ContactService.class, PrivacyNoticeService.class, ClockConfig.class})
+@Import(ContactService.class)
 @ExtendWith(OutputCaptureExtension.class)
 class ContactContractTest {
 
@@ -46,16 +43,15 @@ class ContactContractTest {
             """;
 
     @Autowired MockMvc mvc;
-    @MockitoBean ContactRequestRepository repository;
-    @MockitoBean ContactNotifier notifier;
-    @MockitoBean ContactNotificationDelivery delivery;
+    @MockitoBean ContactServiceClient client;
 
     private String clientIp;
 
     @BeforeEach
     void setUp() {
         clientIp = "192.0.2." + NEXT_IP.getAndIncrement();
-        when(repository.save(any())).thenAnswer(inv -> ContactServiceTest.withId(inv.getArgument(0)));
+        doThrow(new NoticeVersionMismatchException()).when(client)
+                .submit(argThat(request -> request != null && !"2026-12".equals(request.privacyNoticeVersion())));
     }
 
     @Test
@@ -65,7 +61,7 @@ class ContactContractTest {
         assertThat(response.getStatus()).isEqualTo(202);
         assertThat(response.getContentAsString()).isEqualTo("{\"status\":\"RECEIVED\"}");
         OpenApiContract.assertPostMatches(PATH, VALID, response);
-        verify(repository).save(any());
+        verify(client).submit(any());
         ContactServiceTest.assertNoPersonalData(output);
     }
 
@@ -78,8 +74,7 @@ class ContactContractTest {
         assertThat(response.getStatus()).isEqualTo(202);
         assertThat(response.getContentAsString()).isEqualTo("{\"status\":\"RECEIVED\"}");
         OpenApiContract.assertPostMatches(PATH, bot, response);
-        verify(repository, never()).save(any());
-        verifyNoInteractions(delivery);
+        verifyNoInteractions(client);
     }
 
     @Test
@@ -99,7 +94,7 @@ class ContactContractTest {
                 .contains("MUST_BE_TRUE", "INVALID_FORMAT", "INVALID_LENGTH")
                 .doesNotContain("ayse.test-at-example.com");
         OpenApiContract.assertPostResponseMatches(PATH, response);
-        verify(repository, never()).save(any());
+        verifyNoInteractions(client);
         assertThat(output.getAll()).doesNotContain("ayse.test-at-example.com");
     }
 
@@ -118,7 +113,7 @@ class ContactContractTest {
                 .contains("\"field\":\"fullName\"", "\"field\":\"message\"", "INVALID_LENGTH")
                 .doesNotContain("\"field\":\"email\"");
         OpenApiContract.assertPostMatches(PATH, padded, response);
-        verify(repository, never()).save(any());
+        verifyNoInteractions(client);
     }
 
     @Test
@@ -133,8 +128,8 @@ class ContactContractTest {
 
         assertThat(response.getStatus()).isEqualTo(202);
         OpenApiContract.assertPostMatches(PATH, padded, response);
-        ArgumentCaptor<ContactRequestDocument> stored = ArgumentCaptor.forClass(ContactRequestDocument.class);
-        verify(repository).save(stored.capture());
+        ArgumentCaptor<ContactRequest> stored = ArgumentCaptor.forClass(ContactRequest.class);
+        verify(client).submit(stored.capture());
         assertThat(stored.getValue().fullName()).isEqualTo(ContactServiceTest.NAME);
         assertThat(stored.getValue().email()).isEqualTo(ContactServiceTest.EMAIL);
         assertThat(stored.getValue().phone()).isEqualTo(ContactServiceTest.PHONE);
@@ -153,8 +148,8 @@ class ContactContractTest {
 
         assertThat(response.getStatus()).isEqualTo(202);
         OpenApiContract.assertPostMatches(PATH, blankPhone, response);
-        ArgumentCaptor<ContactRequestDocument> stored = ArgumentCaptor.forClass(ContactRequestDocument.class);
-        verify(repository).save(stored.capture());
+        ArgumentCaptor<ContactRequest> stored = ArgumentCaptor.forClass(ContactRequest.class);
+        verify(client).submit(stored.capture());
         assertThat(stored.getValue().phone()).isNull();
     }
 
@@ -175,7 +170,7 @@ class ContactContractTest {
 
         assertThat(response.getStatus()).isEqualTo(400);
         OpenApiContract.assertPostResponseMatches(PATH, response);
-        verify(repository, never()).save(any());
+        verifyNoInteractions(client);
     }
 
     @Test
@@ -188,7 +183,6 @@ class ContactContractTest {
         assertThat(response.getContentType()).startsWith(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
         assertThat(response.getContentAsString()).contains(NoticeVersionMismatchException.TITLE);
         OpenApiContract.assertPostMatches(PATH, outdated, response);
-        verify(repository, never()).save(any());
     }
 
     @Test
@@ -214,8 +208,8 @@ class ContactContractTest {
     }
 
     @Test
-    void storageFailureIs500GenericProblem(CapturedOutput output) throws Exception {
-        doThrow(new IllegalStateException("mongo down ayse.test@example.com")).when(repository).save(any());
+    void forwardingFailureIs500GenericProblem(CapturedOutput output) throws Exception {
+        doThrow(new IllegalStateException("contact service down ayse.test@example.com")).when(client).submit(any());
 
         MockHttpServletResponse response = send(VALID);
 
@@ -224,7 +218,7 @@ class ContactContractTest {
         assertThat(response.getContentAsString(StandardCharsets.UTF_8))
                 .isEqualTo("{\"detail\":\"Lütfen daha sonra tekrar deneyin.\",\"status\":500,"
                         + "\"title\":\"Beklenmeyen bir hata oluştu\"}")
-                .doesNotContain("IllegalStateException", "mongo down", "ayse.test@example.com", "at tr.av");
+                .doesNotContain("IllegalStateException", "contact service down", "ayse.test@example.com", "at tr.av");
         OpenApiContract.assertPostMatches(PATH, VALID, response);
         ContactServiceTest.assertNoPersonalData(output);
     }

@@ -19,6 +19,7 @@
     <modules>
         <module>libs/web-support</module>
         <module>apps/public-bff</module>
+        <module>services/contact-service</module>
     </modules>
 
     <properties>

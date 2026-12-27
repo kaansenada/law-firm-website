@@ -12,9 +12,10 @@ const LINKED_VALUES = [
     name: 'privacy notice version',
     copies: [
       ['apps/public-web/src/lib/kvkk/notice.ts', /PRIVACY_NOTICE_VERSION = '([^']+)'/],
-      ['apps/public-bff/src/main/resources/application.yml', /PRIVACY_NOTICE_CURRENT_VERSION:([^}]+)\}/],
+      ['services/contact-service/src/main/resources/application.yml', /PRIVACY_NOTICE_CURRENT_VERSION:([^}]+)\}/],
       ['infra/compose/.env.example', /^PRIVACY_NOTICE_CURRENT_VERSION=(.+)$/m],
       ['infra/compose/compose.yaml', /PRIVACY_NOTICE_CURRENT_VERSION:-([^}]+)\}/],
+      ['contracts/contact-service.yaml', /privacyNoticeVersion: "([^"]+)"/],
       ['contracts/public-bff.yaml', /privacyNoticeVersion: "([^"]+)"/],
     ],
   },
@@ -22,7 +23,7 @@ const LINKED_VALUES = [
     name: 'contact retention days',
     copies: [
       ['apps/public-web/src/lib/kvkk/notice.ts', /CONTACT_RETENTION_DAYS = (\d+)/],
-      ['apps/public-bff/src/main/resources/application.yml', /CONTACT_RETENTION_DAYS:(\d+)\}/],
+      ['services/contact-service/src/main/resources/application.yml', /CONTACT_RETENTION_DAYS:(\d+)\}/],
       ['infra/compose/compose.yaml', /CONTACT_RETENTION_DAYS:-(\d+)\}/],
       ['infra/compose/.env.example', /^CONTACT_RETENTION_DAYS=(\d+)$/m],
     ],
@@ -32,7 +33,7 @@ const LINKED_VALUES = [
     copies: [
       ['infra/compose/mongo-init/init.js', /DB_NAME = '([^']+)'/],
       ['infra/compose/.env.example', /^MONGODB_URI=mongodb:\/\/[^/]+\/(\w+)/m],
-      ['apps/public-bff/src/main/resources/application.yml', /MONGODB_URI:mongodb:\/\/[^/]+\/(\w+)\}/],
+      ['services/contact-service/src/main/resources/application.yml', /MONGODB_URI:mongodb:\/\/[^/]+\/(\w+)\}/],
     ],
   },
 ];

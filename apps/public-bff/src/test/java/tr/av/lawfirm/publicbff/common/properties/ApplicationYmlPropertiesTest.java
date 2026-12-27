@@ -6,7 +6,6 @@ import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.web.ErrorProperties;
 import org.springframework.boot.context.properties.bind.Binder;
-import org.springframework.boot.mail.autoconfigure.MailProperties;
 import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.boot.web.server.autoconfigure.ForwardedHeaderStrategy;
@@ -33,33 +32,13 @@ class ApplicationYmlPropertiesTest {
                         .isEqualTo(ForwardedHeaderStrategy.WEB_SERVER));
     }
 
-    @Test
-    void mailIsEncryptedByDefaultAndNeverWaitsForeverForTheServer() {
-        withApplicationYml(binder ->
-                assertThat(binder.bind("spring.mail", MailProperties.class).get().getProperties())
-                        .containsEntry("mail.smtp.starttls.enable", "true")
-                        .containsEntry("mail.smtp.starttls.required", "true")
-                        .containsEntry("mail.smtp.connectiontimeout", "5000")
-                        .containsEntry("mail.smtp.timeout", "5000")
-                        .containsEntry("mail.smtp.writetimeout", "5000"));
-    }
-
-    @Test
-    void mailServerAndLoginAreReadFromApplicationYml() {
-        withApplicationYml(binder -> {
-            MailProperties mail = binder.bind("spring.mail", MailProperties.class).get();
-            assertThat(mail.getPort()).isEqualTo(1025);
-            assertThat(mail.getUsername()).as("empty when the key is read, null when it is misspelled").isEmpty();
-            assertThat(mail.getPassword()).as("empty when the key is read, null when it is misspelled").isEmpty();
-        });
-    }
-
     // WHY: these are optional, so a misspelled key would start the BFF normally and silently switch the feature off.
     @Test
     void optionalSettingsReachTheBff() {
         withApplicationYml(binder -> {
-            assertThat(binder.bind("bff.contact.notify-to", String.class).get()).isEqualTo("office@example.com");
-            assertThat(binder.bind("bff.contact.mail-from", String.class).get()).isEqualTo("website@example.com");
+            assertThat(binder.bind("bff.contact.rate-limit", String.class).get()).isEqualTo("1/1h");
+            assertThat(binder.bind("bff.contact-service.url", String.class).get()).isEqualTo("http://contact-service:8082");
+            assertThat(binder.bind("bff.contact-service.token", String.class).get()).isEqualTo("token");
             assertThat(binder.bind("bff.google.places.reviews-enabled", Boolean.class).get()).isTrue();
             assertThat(binder.bind("bff.google.places.reviews-sample-data", Boolean.class).get()).isTrue();
             assertThat(binder.bind("bff.google.places.api-key", String.class).get()).isEqualTo("places-key");
@@ -71,7 +50,8 @@ class ApplicationYmlPropertiesTest {
             assertThat(binder.bind("bff.office.opening-hours", String.class).get()).isEqualTo("hours");
             assertThat(binder.bind("bff.office.latitude", Double.class).get()).isEqualTo(38.42);
             assertThat(binder.bind("bff.office.longitude", Double.class).get()).isEqualTo(27.14);
-        }, "CONTACT_NOTIFY_TO=office@example.com", "MAIL_FROM=website@example.com", "REVIEWS_ENABLED=true",
+        }, "CONTACT_RATE_LIMIT=1/1h", "CONTACT_SERVICE_URL=http://contact-service:8082",
+                "CONTACT_SERVICE_PUBLIC_TOKEN=token", "REVIEWS_ENABLED=true",
                 "REVIEWS_SAMPLE_DATA=true", "GOOGLE_PLACES_API_KEY=places-key", "GOOGLE_PLACE_ID=place-id", "GOOGLE_MAPS_EMBED_API_KEY=embed-key",
                 "OFFICE_PHONE=+90 232 000 00 00", "OFFICE_MAP_QUERY=map query", "OFFICE_OPENING_HOURS=hours",
                 "OFFICE_LATITUDE=38.42", "OFFICE_LONGITUDE=27.14");
@@ -79,6 +59,8 @@ class ApplicationYmlPropertiesTest {
 
     private static void withApplicationYml(Consumer<Binder> assertions, String... environment) {
         new ApplicationContextRunner().withPropertyValues(environment)
+                // WHY: the test resources set their own token, which would hide what application.yml reads.
+                .withPropertyValues("spring.config.location=classpath:/application.yml")
                 // WHY: a variable exported in the developer's shell must not change what these tests see.
                 .withInitializer(context -> context.getEnvironment().getPropertySources()
                         .remove(StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME))

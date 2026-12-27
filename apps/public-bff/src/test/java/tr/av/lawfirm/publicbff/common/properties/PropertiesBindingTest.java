@@ -3,6 +3,8 @@ package tr.av.lawfirm.publicbff.common.properties;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.time.Duration;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -19,14 +21,14 @@ class PropertiesBindingTest {
 
     @Configuration(proxyBeanMethods = false)
     @EnableConfigurationProperties({GooglePlacesProperties.class, MapsEmbedProperties.class,
-            PrivacyProperties.class, ContactProperties.class, CorsProperties.class, OfficeProperties.class})
+            ContactProperties.class, ContactServiceProperties.class, CorsProperties.class, OfficeProperties.class})
     static class PropertiesOnly {
     }
 
     @Autowired GooglePlacesProperties places;
     @Autowired MapsEmbedProperties embed;
-    @Autowired PrivacyProperties privacy;
     @Autowired ContactProperties contact;
+    @Autowired ContactServiceProperties contactService;
     @Autowired CorsProperties cors;
     @Autowired OfficeProperties office;
 
@@ -40,13 +42,8 @@ class PropertiesBindingTest {
         assertThat(places.timeout()).isEqualTo(Duration.ofMillis(3000));
         assertThat(places.cacheTtl()).isEqualTo(Duration.ofMinutes(30));
         assertThat(embed.apiKey()).isNullOrEmpty();
-        assertThat(privacy.currentNoticeVersion()).isEqualTo("2026-12");
-        assertThat(contact.retentionDays()).isEqualTo(365);
-        assertThat(contact.retention()).isEqualTo(Duration.ofDays(365));
         assertThat(contact.rateLimitSpec()).isEqualTo(new RateLimitSpec(5, Duration.ofMinutes(10)));
-        assertThat(contact.notifyTo()).isNullOrEmpty();
-        assertThat(contact.mailFrom()).isNullOrEmpty();
-        assertThat(contact.notificationEnabled()).as("no mail in dev unless configured").isFalse();
+        assertThat(contactService.url()).isEqualTo("http://localhost:8082");
         assertThat(cors.allowedOrigins()).containsExactly("http://localhost:4321");
         assertThat(office.name()).isEqualTo("Örnek Hukuk Bürosu");
         assertThat(office.phone()).as("blank optional values become null").isNull();
@@ -80,10 +77,9 @@ class PropertiesBindingTest {
                         "bff.google.places.language=tr",
                         "bff.google.places.timeout=3000",
                         "bff.google.places.cache-ttl=PT30M",
-                        "bff.privacy.current-notice-version=2026-12",
-                        "bff.contact.retention-days=365",
                         "bff.contact.rate-limit=5/10m",
-                        "bff.contact.notification-retry-interval=PT5M",
+                        "bff.contact-service.url=http://localhost:8082",
+                        "bff.contact-service.token=test-only-public-token-0123456789abcdef",
                         "bff.cors.allowed-origins=http://localhost:4321",
                         "bff.office.name=Örnek Hukuk Bürosu",
                         "bff.office.address=Örnek Mah. No:1, İstanbul");
@@ -131,13 +127,23 @@ class PropertiesBindingTest {
         }
 
         @Test
-        void notifyingRequiresMailFrom() {
-            runner.withPropertyValues("bff.contact.notify-to=office@example.com")
-                    .run(context -> assertThat(context).getFailure()
-                            .rootCause().hasMessageContaining("mailFrom (MAIL_FROM) is required"));
-            runner.withPropertyValues("bff.contact.notify-to=office@example.com",
-                            "bff.contact.mail-from=website@example.com")
-                    .run(context -> assertThat(context.getBean(ContactProperties.class).notificationEnabled()).isTrue());
+        void theContactServiceTokenIsRequiredAndNeverPrinted() {
+            for (String token : new String[] {"", "secret-too-short", "secret with spaces 0123456789 0123456789"}) {
+                runner.withPropertyValues("bff.contact-service.token=" + token).run(context -> {
+                    assertThat(context).getFailure().rootCause()
+                            .hasMessageContaining("CONTACT_SERVICE_PUBLIC_TOKEN needs");
+                    assertThat(context.getStartupFailure()).satisfies(failure -> assertThat(stackTrace(failure))
+                            .doesNotContain("secret-too-short", "secret with spaces"));
+                });
+            }
+            assertThat(new ContactServiceProperties("http://localhost:8082", "secret-0123456789-0123456789-0123").toString())
+                    .doesNotContain("secret-0123456789");
+        }
+
+        private static String stackTrace(Throwable failure) {
+            StringWriter text = new StringWriter();
+            failure.printStackTrace(new PrintWriter(text));
+            return text.toString();
         }
 
         @Test
@@ -182,14 +188,10 @@ class PropertiesBindingTest {
             runner.withPropertyValues("bff.office.phone=call us").run(context -> assertThat(context).hasFailed());
             runner.withPropertyValues("bff.office.place-id=bad id&x=1").run(context -> assertThat(context).hasFailed());
             runner.withPropertyValues("bff.google.places.place-id=../v1/other").run(context -> assertThat(context).hasFailed());
-            runner.withPropertyValues("bff.contact.retention-days=0").run(context -> assertThat(context).hasFailed());
             runner.withPropertyValues("bff.contact.rate-limit=5 per minute").run(context -> assertThat(context).hasFailed());
-            runner.withPropertyValues("bff.contact.notification-retry-interval=PT0S").run(context -> assertThat(context).hasFailed());
-            runner.withPropertyValues("bff.contact.notify-to=not-an-email").run(context -> assertThat(context).hasFailed());
-            runner.withPropertyValues("bff.contact.mail-from=not-an-email").run(context -> assertThat(context).hasFailed());
-            runner.withPropertyValues("bff.privacy.current-notice-version=v1").run(context -> assertThat(context).hasFailed());
             runner.withPropertyValues("bff.google.places.timeout=10").run(context -> assertThat(context).hasFailed());
             runner.withPropertyValues("bff.google.places.cache-ttl=PT0S").run(context -> assertThat(context).hasFailed());
+            runner.withPropertyValues("bff.contact-service.url=contact-service:8082").run(context -> assertThat(context).hasFailed());
             runner.withPropertyValues("bff.cors.allowed-origins=*").run(context -> assertThat(context).hasFailed());
         }
     }
