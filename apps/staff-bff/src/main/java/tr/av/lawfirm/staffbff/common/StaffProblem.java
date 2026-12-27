@@ -2,6 +2,7 @@ package tr.av.lawfirm.staffbff.common;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.web.ErrorResponseException;
 import tr.av.lawfirm.websupport.Problems;
 import tr.av.lawfirm.websupport.TooManyRequestsException;
 
@@ -15,7 +16,9 @@ public enum StaffProblem {
     REFUSED(HttpStatus.FORBIDDEN, "İstek reddedildi",
             "Güvenlik doğrulaması başarısız oldu. Lütfen sayfayı yenileyip tekrar deneyiniz."),
     NOT_FOUND(HttpStatus.NOT_FOUND, "Mesaj bulunamadı",
-            "Bu mesaj artık yok. Saklama süresi dolduğu için silinmiş olabilir.");
+            "Bu mesaj artık yok. Saklama süresi dolduğu için silinmiş olabilir."),
+    UNAVAILABLE(HttpStatus.BAD_GATEWAY, "Mesajlara ulaşılamıyor",
+            "Mesaj servisi yanıt vermiyor. Lütfen daha sonra tekrar deneyiniz.");
 
     private final HttpStatus status;
     private final String title;
@@ -29,6 +32,10 @@ public enum StaffProblem {
 
     public TooManyRequestsException retryAfter(long seconds) {
         return new TooManyRequestsException(seconds, title, detail);
+    }
+
+    public ErrorResponseException failure() {
+        return new ErrorResponseException(status, body(), null);
     }
 
     public ProblemDetail body() {

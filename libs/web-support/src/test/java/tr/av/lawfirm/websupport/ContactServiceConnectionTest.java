@@ -8,6 +8,7 @@ import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -77,6 +78,52 @@ class ContactServiceConnectionTest {
         }
 
         assertFails(closed, "java.net.ConnectException");
+    }
+
+    @Test
+    void readingGivesTheStatusAndTheWholeBody() throws ContactServiceConnection.Failed {
+        stub.answer(200, "", "ş".repeat(1000));
+        ContactServiceConnection connection = connectionTo(stub.url());
+
+        ContactServiceConnection.Answer answer = connection.read(connection.request("/contact-requests").build());
+
+        assertThat(answer.status()).isEqualTo(200);
+        assertThat(new String(answer.body(), StandardCharsets.UTF_8)).isEqualTo("ş".repeat(1000));
+    }
+
+    @Test
+    void aBodyThatStallsFailsAfterTheReadTimeout() {
+        stub.answerRaw("HTTP/1.1 200 OK\r\nContent-Length: 500\r\n\r\n{", true);
+
+        long started = System.nanoTime();
+        assertReadFails("java.util.concurrent.TimeoutException");
+
+        assertThat(Duration.ofNanos(System.nanoTime() - started)).isBetween(
+                ContactServiceConnection.READ_TIMEOUT.minusMillis(200), ContactServiceConnection.READ_TIMEOUT.plusSeconds(3));
+    }
+
+    @Test
+    void aBodyThatIsCutOffFails() {
+        stub.answerRaw("HTTP/1.1 200 OK\r\nContent-Length: 500\r\n\r\n{", false);
+
+        assertReadFails("java.io.IOException");
+    }
+
+    @Test
+    void aBodyOverTheLimitFails() {
+        stub.answer(200, "", "x".repeat(ContactServiceConnection.MAX_BODY_BYTES + 1));
+
+        assertReadFails("java.io.UncheckedIOException");
+    }
+
+    private static void assertReadFails(String type) {
+        ContactServiceConnection connection = connectionTo(stub.url());
+        HttpRequest call = connection.request("/contact-requests").build();
+
+        assertThatThrownBy(() -> connection.read(call))
+                .isInstanceOfSatisfying(ContactServiceConnection.Failed.class,
+                        failed -> assertThat(failed.type()).startsWith(type))
+                .hasNoCause();
     }
 
     private static void assertFails(String url, String type) {

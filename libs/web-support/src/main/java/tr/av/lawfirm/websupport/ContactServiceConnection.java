@@ -1,12 +1,18 @@
 package tr.av.lawfirm.websupport;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.function.Consumer;
 import org.springframework.http.HttpHeaders;
 
@@ -19,6 +25,12 @@ public final class ContactServiceConnection {
     static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(1);
     // WHY: below the 15 s the public site waits, so the visitor still gets the error message.
     public static final Duration READ_TIMEOUT = Duration.ofSeconds(5);
+
+    // WHY: a full page is 20 messages of at most about 2600 characters each, at most 6 bytes a character in JSON: below 320 KiB.
+    static final int MAX_BODY_BYTES = 1024 * 1024;
+
+    public record Answer(int status, byte[] body) {
+    }
 
     // WHY: the JDK client, because HttpURLConnection silently repeats a failed POST.
     final HttpClient http = HttpClient.newBuilder()
@@ -57,6 +69,33 @@ public final class ContactServiceConnection {
         }
     }
 
+    // WHY: the request's timeout ends when the headers arrive, so the deadline for the whole answer is set here.
+    public Answer read(HttpRequest call) throws Failed {
+        ByteArrayOutputStream body = new ByteArrayOutputStream();
+        CompletableFuture<HttpResponse<Void>> pending = http.sendAsync(call,
+                HttpResponse.BodyHandlers.ofByteArrayConsumer(part -> part.ifPresent(bytes -> keep(body, bytes))));
+        try {
+            HttpResponse<Void> response = pending.get(READ_TIMEOUT.toMillis(), TimeUnit.MILLISECONDS);
+            return new Answer(response.statusCode(), body.toByteArray());
+        } catch (ExecutionException ex) {
+            throw new Failed(ex.getCause());
+        } catch (TimeoutException ex) {
+            pending.cancel(true);
+            throw new Failed(ex);
+        } catch (InterruptedException ex) {
+            pending.cancel(true);
+            Thread.currentThread().interrupt();
+            throw new Failed(ex);
+        }
+    }
+
+    private static void keep(ByteArrayOutputStream body, byte[] part) {
+        if (body.size() + part.length > MAX_BODY_BYTES) {
+            throw new UncheckedIOException(new IOException("answer too large"));
+        }
+        body.writeBytes(part);
+    }
+
     private static void discard(InputStream body, Consumer<String> closeFailed) {
         try {
             body.close();
@@ -69,7 +108,7 @@ public final class ContactServiceConnection {
     // WHY: only the types are kept, because an exception message may quote personal data or the token.
     public static final class Failed extends Exception {
 
-        private Failed(Exception cause) {
+        private Failed(Throwable cause) {
             super(ExceptionTypes.chain(cause));
         }
 
