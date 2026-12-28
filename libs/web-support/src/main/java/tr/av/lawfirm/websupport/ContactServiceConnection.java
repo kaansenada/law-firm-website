@@ -13,6 +13,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import org.springframework.http.HttpHeaders;
 
@@ -56,13 +57,22 @@ public final class ContactServiceConnection {
     }
 
     // WHY: the status alone says what the service did; reading the body could turn a stored request into a failure.
-    public int statusOf(HttpRequest call, Consumer<String> bodyCloseFailed) throws Failed {
+    public int statusOf(HttpRequest call, Consumer<String> bodyFailed) throws Failed {
+        AtomicReference<Integer> arrived = new AtomicReference<>();
         try {
-            HttpResponse<InputStream> response = http.send(call, HttpResponse.BodyHandlers.ofInputStream());
-            discard(response.body(), bodyCloseFailed);
+            HttpResponse<InputStream> response = http.send(call, head -> {
+                arrived.set(head.statusCode());
+                return HttpResponse.BodySubscribers.ofInputStream();
+            });
+            discard(response.body(), bodyFailed);
             return response.statusCode();
-        } catch (IOException ex) {
-            throw new Failed(ex);
+        // WHY: the client can fail on a broken answer after its status arrived, and reports a bad Content-Length as an illegal argument.
+        } catch (IOException | IllegalArgumentException ex) {
+            if (arrived.get() == null) {
+                throw new Failed(ex);
+            }
+            bodyFailed.accept(ExceptionTypes.chain(ex));
+            return arrived.get();
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
             throw new Failed(ex);

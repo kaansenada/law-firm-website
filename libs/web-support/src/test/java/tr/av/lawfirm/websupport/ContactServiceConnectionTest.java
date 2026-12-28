@@ -66,6 +66,20 @@ class ContactServiceConnectionTest {
                 .contains("Authorization: Bearer " + TOKEN));
     }
 
+    // WHY: the client fails on this header every time, while on a broken body it fails only now and then.
+    @Test
+    void aStatusThatArrivedCountsEvenWhenTheClientFailsOnTheRest() throws ContactServiceConnection.Failed {
+        stub.answerRaw("HTTP/1.1 201 Created\r\nContent-Length: abc\r\n\r\n", false);
+        ContactServiceConnection connection = connectionTo(stub.url());
+        HttpRequest call = connection.request("/contact-requests").POST(HttpRequest.BodyPublishers.noBody()).build();
+        List<String> bodyFailures = new ArrayList<>();
+
+        assertThat(connection.statusOf(call, bodyFailures::add)).isEqualTo(201);
+
+        assertThat(bodyFailures).singleElement().asString().startsWith("java.lang.IllegalArgumentException");
+        assertThat(stub.received).hasSize(1);
+    }
+
     @Test
     void aDroppedPostIsReportedByTypeAndNotRepeated() {
         stub.answerRaw("", false);
