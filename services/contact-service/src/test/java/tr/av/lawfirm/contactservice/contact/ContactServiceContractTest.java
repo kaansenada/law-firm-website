@@ -124,6 +124,23 @@ class ContactServiceContractTest {
     }
 
     @Test
+    void aWrongContentTypeIs415AndNothingIsStoredOrChanged() throws Exception {
+        String id = insert("Durum", BASE, "NEW");
+
+        MockHttpServletResponse created = sendAsText(HttpMethod.POST, PATH, TestCallers.PUBLIC_BFF, VALID);
+        MockHttpServletResponse changed = sendAsText(HttpMethod.PUT, PATH + "/" + id + "/status",
+                TestCallers.STAFF_BFF, "{\"status\":\"ANSWERED\"}");
+
+        assertThat(created.getStatus()).isEqualTo(415);
+        assertThat(changed.getStatus()).isEqualTo(415);
+        assertThat(created.getContentAsString(StandardCharsets.UTF_8)).contains("Desteklenmeyen içerik türü");
+        CONTRACT.assertResponseMatches(PATH, Request.Method.POST, created);
+        CONTRACT.assertResponseMatches(PATH + "/" + id + "/status", Request.Method.PUT, changed);
+        assertThat(mongo.count(new Query(), ContactRequestDocument.COLLECTION)).isEqualTo(1);
+        assertThat(stored(id).getString("status")).isEqualTo("NEW");
+    }
+
+    @Test
     void anOutdatedNoticeVersionIs409AndNothingIsStored() throws Exception {
         MockHttpServletResponse response = create(VALID.replace("2026-12", "2026-06"));
 
@@ -297,6 +314,12 @@ class ContactServiceContractTest {
             builder.contentType(MediaType.APPLICATION_JSON).content(body.getBytes(StandardCharsets.UTF_8));
         }
         return mvc.perform(builder).andReturn().getResponse();
+    }
+
+    private MockHttpServletResponse sendAsText(HttpMethod method, String uri, String authorization, String body)
+            throws Exception {
+        return mvc.perform(request(method, java.net.URI.create(uri)).header(HttpHeaders.AUTHORIZATION, authorization)
+                .contentType(MediaType.TEXT_PLAIN).content(body)).andReturn().getResponse();
     }
 
     private String insert(String fullName, Instant createdAt, String status) {

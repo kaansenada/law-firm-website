@@ -6,6 +6,7 @@ import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -21,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.web.servlet.MockMvc;
@@ -91,6 +93,19 @@ class ApiExceptionHandlerTest {
                 .andExpect(jsonPath("$.detail").value(ApiExceptionHandler.UNREADABLE_DETAIL))
                 .andExpect(content().string(not(containsString("ayse@example.com"))))
                 .andExpect(content().string(not(containsString("Exception"))));
+    }
+
+    @Test
+    void aWrongContentTypeIsATurkish415ThatNamesTheAcceptedType() throws Exception {
+        mvc.perform(post("/api/test/problems").contentType(MediaType.TEXT_PLAIN).content("ayse@example.com"))
+                .andExpect(status().isUnsupportedMediaType())
+                .andExpect(content().contentTypeCompatibleWith(PROBLEM_JSON))
+                .andExpect(header().string(HttpHeaders.ACCEPT, containsString(MediaType.APPLICATION_JSON_VALUE)))
+                .andExpect(jsonPath("$.status").value(415))
+                .andExpect(jsonPath("$.title").value(ApiExceptionHandler.UNSUPPORTED_TYPE_TITLE))
+                .andExpect(jsonPath("$.detail").value(ApiExceptionHandler.UNSUPPORTED_TYPE_DETAIL))
+                .andExpect(content().string(not(containsString("text/plain"))))
+                .andExpect(content().string(not(containsString("ayse@example.com"))));
     }
 
     @Test

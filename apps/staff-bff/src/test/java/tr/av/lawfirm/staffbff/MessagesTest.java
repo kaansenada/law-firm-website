@@ -253,6 +253,15 @@ class MessagesTest {
     }
 
     @Test
+    void aStatusChangeOfTheWrongContentTypeIs415WithoutACall() throws Exception {
+        HttpResponse<String> response = browser.with("Content-Type", "text/plain").send("PUT", STATUS, ANSWERED);
+
+        assertAnswer(response, Request.Method.PUT, STATUS, 415);
+        assertThat(response.body()).contains("Desteklenmeyen içerik türü");
+        assertThat(STUB.received).isEmpty();
+    }
+
+    @Test
     void theLogsNameTheMessageIdAndNothingElseAboutIt(CapturedOutput output) throws Exception {
         serviceAnswers(200, page(1, stored("\"+90 232 111 22 33\"")));
         browser.get(LIST);

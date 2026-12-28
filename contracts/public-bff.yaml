@@ -47,6 +47,8 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
         '429':
           description: Too many requests
           headers:
@@ -138,6 +140,11 @@ paths:
 
 components:
   responses:
+    UnsupportedMediaType:
+      description: The body is not sent as `application/json`
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
     InternalError:
       description: |
         Unexpected server error. The body is always this generic Problem: no exception name,

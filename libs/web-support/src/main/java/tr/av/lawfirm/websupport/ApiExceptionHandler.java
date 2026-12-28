@@ -14,6 +14,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.validation.ObjectError;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -28,6 +29,8 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     static final String VALIDATION_TITLE = "Geçersiz istek";
     static final String VALIDATION_DETAIL = "Lütfen işaretli alanları kontrol edin.";
     static final String UNREADABLE_DETAIL = "İstek gövdesi okunamadı.";
+    static final String UNSUPPORTED_TYPE_TITLE = "Desteklenmeyen içerik türü";
+    static final String UNSUPPORTED_TYPE_DETAIL = "Bu içerik türü desteklenmiyor. İstek JSON biçiminde gönderilmelidir.";
     static final String INTERNAL_TITLE = "Beklenmeyen bir hata oluştu";
     static final String INTERNAL_DETAIL = "Lütfen daha sonra tekrar deneyin.";
 
@@ -74,6 +77,14 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, UNREADABLE_DETAIL);
         problem.setTitle(VALIDATION_TITLE);
         return handleExceptionInternal(ex, problem, headers, HttpStatus.BAD_REQUEST, request);
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleHttpMediaTypeNotSupported(
+            HttpMediaTypeNotSupportedException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, UNSUPPORTED_TYPE_DETAIL);
+        problem.setTitle(UNSUPPORTED_TYPE_TITLE);
+        return handleExceptionInternal(ex, problem, headers, status, request);
     }
 
     @ExceptionHandler(Exception.class)

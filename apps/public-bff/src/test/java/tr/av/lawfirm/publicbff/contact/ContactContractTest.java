@@ -174,6 +174,17 @@ class ContactContractTest {
     }
 
     @Test
+    void aWrongContentTypeIs415Problem() throws Exception {
+        MockHttpServletResponse response = mvc.perform(post(PATH).contentType(MediaType.TEXT_PLAIN).content(VALID))
+                .andReturn().getResponse();
+
+        assertThat(response.getStatus()).isEqualTo(415);
+        assertThat(response.getContentAsString(StandardCharsets.UTF_8)).contains("Desteklenmeyen içerik türü");
+        OpenApiContract.assertPostResponseMatches(PATH, response);
+        verifyNoInteractions(client);
+    }
+
+    @Test
     void outdatedNoticeVersionIs409Problem() throws Exception {
         String outdated = VALID.replace("2026-12", "2026-06");
 

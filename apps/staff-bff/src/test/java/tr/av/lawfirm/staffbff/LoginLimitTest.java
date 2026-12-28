@@ -37,7 +37,10 @@ class LoginLimitTest {
         assertThat(browser.logIn("someone", "wrong").statusCode()).isEqualTo(401);
         assertThat(browser.send("POST", PATH, "{}").statusCode()).isEqualTo(400);
         assertThat(browser.send("POST", PATH, "not json").statusCode()).isEqualTo(400);
-        assertThat(browser.with("Content-Type", "text/plain").send("POST", PATH, "text").statusCode()).isEqualTo(415);
+        HttpResponse<String> unsupported = browser.with("Content-Type", "text/plain").send("POST", PATH, "text");
+        assertThat(unsupported.statusCode()).isEqualTo(415);
+        assertThat(unsupported.body()).contains("\"title\":\"Desteklenmeyen içerik türü\"");
+        CONTRACT.assertResponseMatches(PATH, Request.Method.POST, unsupported);
         browser.with("Content-Type", "application/json");
         assertThat(browser.logIn(TestAccount.USERNAME, TestAccount.PASSWORD).statusCode()).isEqualTo(204);
 

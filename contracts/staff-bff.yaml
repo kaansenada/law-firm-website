@@ -102,6 +102,8 @@ paths:
                 detail: Kullanıcı adı veya şifre hatalı.
         '403':
           $ref: '#/components/responses/Forbidden'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
         '429':
           description: Too many login attempts
           headers:
@@ -240,6 +242,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
         '500':
           $ref: '#/components/responses/InternalError'
         '502':
@@ -311,6 +315,14 @@ components:
             title: Mesaj bulunamadı
             status: 404
             detail: Bu mesaj artık yok. Saklama süresi dolduğu için silinmiş olabilir.
+    UnsupportedMediaType:
+      description: The body is not sent as `application/json`
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/NoStore'
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
     InternalError:
       description: Unexpected server error, always the same generic Problem
       content:
