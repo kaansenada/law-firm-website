@@ -56,7 +56,7 @@ describe('a message', () => {
     renderApp(ADDRESS);
 
     const name = await screen.findByRole('heading', { name: 'Örnek Kişi' });
-    expect(document.activeElement).toBe(name);
+    await waitFor(() => expect(document.activeElement).toBe(name));
     expect(screen.getByText('ornek.kisi@example.com')).toBeTruthy();
     expect(screen.getByText('+90 (232) 000-00 00')).toBeTruthy();
     expect(linkHref('E-posta gönder')).toBe('mailto:ornek.kisi@example.com');
