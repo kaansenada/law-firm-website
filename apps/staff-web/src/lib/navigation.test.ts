@@ -6,7 +6,7 @@ describe('safeReturnPath', () => {
     expect(safeReturnPath('/?durum=ANSWERED')).toBe('/?durum=ANSWERED');
   });
 
-  it.each([undefined, 'https://example.com/', '//example.com', '/\\example.com', '/.//example.com', '/giris'])(
+  it.each([undefined, 'https://example.com/', '//example.com', '/\\example.com', '/.//example.com', '//', '/giris'])(
     'answers the inbox for %s',
     (from) => {
       expect(safeReturnPath(from)).toBe('/');
