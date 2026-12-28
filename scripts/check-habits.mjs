@@ -86,6 +86,15 @@ const LINKED_VALUES = [
     ],
   },
   {
+    name: 'request body limit in KiB',
+    copies: [
+      ['libs/web-support/src/main/java/tr/av/lawfirm/websupport/RequestSizeLimitFilter.java', /MAX_BODY_BYTES = (\d+) \* 1024;/],
+      ['contracts/public-bff.yaml', /over (\d+) KiB/],
+      ['contracts/staff-bff.yaml', /over (\d+) KiB/],
+      ['contracts/contact-service.yaml', /over (\d+) KiB/],
+    ],
+  },
+  {
     name: 'MongoDB database name',
     copies: [
       ['infra/compose/mongo-init/init.js', /DB_NAME = '([^']+)'/],
