@@ -83,6 +83,7 @@ config stops the app. The list is in the root `README.md`.
 The error handler (RFC 9457), text helpers, exception type names, the rate limiter with its 429 and the
 connection to the contact service (timeouts, no redirects, proxy or retry) come from
 [`libs/web-support`](../../libs/web-support).
+The server's read and keep-alive timeouts come from its `bff-server.yml`.
 
 New endpoints follow `.github/prompts/new-endpoint.md`: contract first, then code and a contract test.
 

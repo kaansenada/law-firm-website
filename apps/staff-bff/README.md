@@ -88,3 +88,4 @@ Browsers share `localhost` cookies across ports, so the staff cookie is also sen
 
 The error handler, the rate limiter and the connection to the contact service come from
 [`libs/web-support`](../../libs/web-support).
+The server's read and keep-alive timeouts come from its `bff-server.yml`.

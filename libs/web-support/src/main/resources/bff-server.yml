@@ -1,0 +1,6 @@
+server:
+  tomcat:
+    # WHY: a silent body sender holds a worker for twice this; it is per read, so a slowly dripping sender is not stopped.
+    connection-timeout: 5s
+    # WHY: would otherwise follow connection-timeout; this keeps Tomcat's usual 60 s for idle connections that clients reuse.
+    keep-alive-timeout: 60s

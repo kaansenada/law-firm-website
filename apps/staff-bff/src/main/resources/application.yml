@@ -1,6 +1,8 @@
 spring:
   application:
     name: staff-bff
+  config:
+    import: classpath:bff-server.yml
   jackson:
     deserialization:
       # WHY: the contract's request schemas have additionalProperties: false.

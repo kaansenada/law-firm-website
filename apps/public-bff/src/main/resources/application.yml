@@ -1,6 +1,8 @@
 spring:
   application:
     name: public-bff
+  config:
+    import: classpath:bff-server.yml
   jackson:
     deserialization:
       # WHY: the contract's ContactRequest has additionalProperties: false.
