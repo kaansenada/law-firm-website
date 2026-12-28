@@ -22,7 +22,7 @@ rules, run its checks, and still get the `code-reviewer` `PASS` before a push.
 | `backend-bff` | `.github/agents/backend-bff.md` | `apps/*-bff/`, `services/`, `libs/`, `contracts/`, `infra/compose/`, root Java build files |
 | `frontend` | `.github/agents/frontend.md` | `apps/*-web/` |
 | `business-analyst` | `.github/agents/business-analyst.md` | nothing; reviews the rendered site only |
-| `code-reviewer` | `.github/agents/code-reviewer.md` | nothing; reviews the whole project before every push |
+| `code-reviewer` | `.github/agents/code-reviewer.md` | nothing; reviews before every push: the diff for small fixes, the whole project for the rest |
 
 ## Never
 - Push before `code-reviewer` returns `PASS` on `HEAD` (`.github/hooks/pre-push-review.md`;

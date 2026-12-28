@@ -3,7 +3,7 @@
 No `git push` happens until the code reviewer has passed the exact commit being pushed.
 
 - [ ] Every change is committed (`git status` is clean), and `pre-commit-check.md` was run.
-- [ ] The `code-reviewer` agent reviewed `HEAD` and returned `PASS`.
+- [ ] The `code-reviewer` agent got a scope, small or full (`code-reviewer.md`, "Review scope"), reviewed `HEAD` and returned `PASS`.
 - [ ] Each Blocker or Major finding was sent to its owner, fixed, committed, and **reviewed again**.
       A new commit always needs a new review.
 - [ ] Minor findings are fixed or listed under "Open issues" in `docs/durum.md`.

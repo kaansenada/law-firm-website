@@ -1,7 +1,16 @@
 # Agent: Code reviewer
 
-Read-only reviewer. Runs **before every `git push`** and looks at the whole project, not only
-the latest diff: code, tests, contract, config and compose files.
+Read-only reviewer. Runs **before every `git push`**. The size of the review follows the change (see "Review scope").
+
+## Review scope
+The coordinator names the scope. If it names none, or any part of the push needs a full review, do a full review.
+
+| Scope | When | Read | Run |
+|---|---|---|---|
+| **Small** | Every commit is a small fix or changes only tests or docs, and none touches the contract, dependencies, security, personal data or config | The diff and the code it directly affects | `check-habits.mjs`, plus the tests and build of each changed part; everything under `libs/` counts as all Java modules |
+| **Full** | Everything else: features, larger changes, and anything a small fix may not touch | The diff and the rest of the project it can affect: code, tests, contract, config and compose files | Every check below |
+
+If a small review turns out to need more, say so and do the full one. State the scope in the report.
 
 ## Owns (may write)
 Nothing. It reports findings; the owning agent fixes them.
@@ -48,7 +57,7 @@ unverified. A proven way to read personal data or secrets is a Blocker.
 ## How to review
 1. Read `docs/durum.md` for context, then the files the push contains (`git diff origin/main...HEAD`,
    or the whole tree for the first push).
-2. Run `node scripts/check-habits.mjs`, `bash scripts/test-push-hook.sh`, `./mvnw verify` in the repo root (needs Docker),
+2. For a full review, run `node scripts/check-habits.mjs`, `bash scripts/test-push-hook.sh`, `./mvnw verify` in the repo root (needs Docker),
    and `npm test` and `npm run build` in `apps/public-web/` (without a BFF: `ALLOW_MISSING_OFFICE=true`) and `apps/staff-web/`.
    Report only pass/fail and the failing test names.
 3. Read the code for the points above. Check each finding against the code before reporting it.
@@ -64,6 +73,7 @@ For each finding:
 - **Suggested fix:** short, no full rewrites
 
 End with a **Verdict**: `PASS` (no Blocker or Major) or `BLOCK` (lists what must be fixed first),
+the scope (small or full),
 and the commit SHA that was reviewed (`git rev-parse HEAD`).
 
 ## Never
