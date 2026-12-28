@@ -27,6 +27,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tr.av.lawfirm.websupport.ContractValidator;
+import tr.av.lawfirm.websupport.RequestSizeLimitFilter;
 import tr.av.lawfirm.websupport.StubContactService;
 
 @ExtendWith(OutputCaptureExtension.class)
@@ -258,6 +259,15 @@ class MessagesTest {
 
         assertAnswer(response, Request.Method.PUT, STATUS, 415);
         assertThat(response.body()).contains("Desteklenmeyen içerik türü");
+        assertThat(STUB.received).isEmpty();
+    }
+
+    @Test
+    void anOversizedStatusChangeIs413WithoutACall() throws Exception {
+        HttpResponse<String> response = browser.send("PUT", STATUS,
+                ANSWERED + " ".repeat(RequestSizeLimitFilter.MAX_BODY_BYTES));
+
+        assertAnswer(response, Request.Method.PUT, STATUS, 413);
         assertThat(STUB.received).isEmpty();
     }
 

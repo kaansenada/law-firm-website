@@ -16,6 +16,7 @@ info:
     The token changes at login and logout: read the cookie again before every call, never keep the value,
     and call `GET /session` first when the cookie is missing.
     A changing call without the matching token gets 403, with or without a session.
+    A body over 32 KiB gets 413 before the session and the token are checked.
 
     Every answer is `Cache-Control: no-store`. Errors are RFC 9457 problems with Turkish texts.
 servers:
@@ -65,7 +66,8 @@ paths:
       summary: Log in
       description: |
         At most 5 attempts per 10 minutes per client address by default; every attempt counts,
-        also a successful one. The session id is new after a login.
+        also a successful one. A request refused for its size or its CSRF token is not an attempt.
+        The session id is new after a login.
         A wrong username and a wrong password get the same answer.
       security:
         - csrfToken: []
@@ -102,6 +104,8 @@ paths:
                 detail: Kullanıcı adı veya şifre hatalı.
         '403':
           $ref: '#/components/responses/Forbidden'
+        '413':
+          $ref: '#/components/responses/RequestTooLarge'
         '415':
           $ref: '#/components/responses/UnsupportedMediaType'
         '429':
@@ -242,6 +246,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '413':
+          $ref: '#/components/responses/RequestTooLarge'
         '415':
           $ref: '#/components/responses/UnsupportedMediaType'
         '500':
@@ -315,6 +321,14 @@ components:
             title: Mesaj bulunamadı
             status: 404
             detail: Bu mesaj artık yok. Saklama süresi dolduğu için silinmiş olabilir.
+    RequestTooLarge:
+      description: The body is over 32 KiB
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/NoStore'
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
     UnsupportedMediaType:
       description: The body is not sent as `application/json`
       headers:

@@ -14,6 +14,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import tr.av.lawfirm.websupport.ContractValidator;
+import tr.av.lawfirm.websupport.RequestSizeLimitFilter;
 
 // WHY: the default limit and trusted proxies, under which this test is the proxy and names each client itself.
 @ExtendWith(OutputCaptureExtension.class)
@@ -79,6 +80,33 @@ class LoginLimitTest {
         }
 
         assertThat(browser.logIn("someone", "wrong").statusCode()).isEqualTo(401);
+    }
+
+    @Test
+    void anOversizedLoginIsA413ThatIsNotCountedAndNotLogged(CapturedOutput output) throws Exception {
+        Browser browser = client("203.0.113.5");
+        String oversized = "{\"username\":\"gizli-ad\",\"password\":\""
+                + "x".repeat(RequestSizeLimitFilter.MAX_BODY_BYTES) + "\"}";
+        for (int attempt = 0; attempt < 6; attempt++) {
+            HttpResponse<String> response = browser.send("POST", PATH, oversized);
+
+            assertThat(response.statusCode()).isEqualTo(413);
+            assertThat(response.headers().allValues("Cache-Control")).containsExactly("no-store");
+            CONTRACT.assertResponseMatches(PATH, Request.Method.POST, response);
+        }
+
+        assertThat(browser.logIn("someone", "wrong").statusCode()).isEqualTo(401);
+        assertThat(output).doesNotContain("gizli-ad", "xxxxxxxxxx" + "xxxxxxxxxx\"");
+    }
+
+    @Test
+    void anOversizedFormWithoutATokenIsRefusedBeforeTheTokenCheckReadsIt() throws Exception {
+        Browser browser = client("203.0.113.6").with("Content-Type", "application/x-www-form-urlencoded");
+
+        HttpResponse<String> response = browser.send("POST", PATH,
+                "a=" + "x".repeat(RequestSizeLimitFilter.MAX_BODY_BYTES));
+
+        assertThat(response.statusCode()).isEqualTo(413);
     }
 
     private Browser client(String forwardedFor) throws IOException, InterruptedException {

@@ -12,7 +12,7 @@ import tr.av.lawfirm.websupport.RateLimitInterceptor;
 import tr.av.lawfirm.websupport.RateLimiter;
 import tr.av.lawfirm.websupport.TooManyRequestsException;
 
-// WHY: an interceptor runs before the body is read, so every attempt counts, whatever it holds and however it ends.
+// WHY: an interceptor runs before the body is parsed, so every attempt that reaches the login counts, however it ends.
 @Configuration(proxyBeanMethods = false)
 public class LoginLimit implements WebMvcConfigurer {
 

@@ -11,14 +11,18 @@ import java.security.NoSuchAlgorithmException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 import tr.av.lawfirm.contactservice.common.properties.CallerTokenProperties;
+import tr.av.lawfirm.websupport.RequestSizeLimitFilter;
 
 // WHY: a filter, so that unknown paths are refused too, before anything looks for a handler.
+// WHY: ahead of the size limit, so a stranger gets 401 without the body being read.
+@Order(RequestSizeLimitFilter.ORDER - 1)
 @Component
 @EnableConfigurationProperties(CallerTokenProperties.class)
 public class CallerAuthenticationFilter extends OncePerRequestFilter {

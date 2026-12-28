@@ -56,6 +56,8 @@ paths:
               example:
                 title: Conflict
                 status: 409
+        '413':
+          $ref: '#/components/responses/RequestTooLarge'
         '415':
           $ref: '#/components/responses/UnsupportedMediaType'
         '500':
@@ -167,6 +169,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '413':
+          $ref: '#/components/responses/RequestTooLarge'
         '415':
           $ref: '#/components/responses/UnsupportedMediaType'
         '500':
@@ -222,6 +226,11 @@ components:
           example:
             title: Not Found
             status: 404
+    RequestTooLarge:
+      description: The body is over 32 KiB
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
     UnsupportedMediaType:
       description: The body is not sent as `application/json`
       content:

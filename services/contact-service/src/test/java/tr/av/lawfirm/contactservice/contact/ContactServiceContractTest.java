@@ -42,6 +42,7 @@ import org.testcontainers.mongodb.MongoDBContainer;
 import tr.av.lawfirm.contactservice.MongoTestSupport;
 import tr.av.lawfirm.contactservice.TestCallers;
 import tr.av.lawfirm.websupport.ContractValidator;
+import tr.av.lawfirm.websupport.RequestSizeLimitFilter;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -138,6 +139,23 @@ class ContactServiceContractTest {
         CONTRACT.assertResponseMatches(PATH + "/" + id + "/status", Request.Method.PUT, changed);
         assertThat(mongo.count(new Query(), ContactRequestDocument.COLLECTION)).isEqualTo(1);
         assertThat(stored(id).getString("status")).isEqualTo("NEW");
+    }
+
+    @Test
+    void aBodyOverTheLimitIs413AndNothingIsStoredOrChanged(CapturedOutput output) throws Exception {
+        String id = insert("Durum", BASE, "NEW");
+        String padding = " ".repeat(RequestSizeLimitFilter.MAX_BODY_BYTES);
+
+        MockHttpServletResponse created = create(VALID + padding);
+        MockHttpServletResponse changed = setStatus(id, "{\"status\":\"ANSWERED\"}" + padding);
+
+        assertThat(created.getStatus()).isEqualTo(413);
+        assertThat(changed.getStatus()).isEqualTo(413);
+        CONTRACT.assertResponseMatches(PATH, Request.Method.POST, created);
+        CONTRACT.assertResponseMatches(PATH + "/" + id + "/status", Request.Method.PUT, changed);
+        assertThat(mongo.count(new Query(), ContactRequestDocument.COLLECTION)).isEqualTo(1);
+        assertThat(stored(id).getString("status")).isEqualTo("NEW");
+        ContactRequestServiceTest.assertNoPersonalData(output);
     }
 
     @Test

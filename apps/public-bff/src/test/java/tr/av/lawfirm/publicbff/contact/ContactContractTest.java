@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -24,6 +25,7 @@ import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import tr.av.lawfirm.websupport.RequestSizeLimitFilter;
 import tr.av.lawfirm.publicbff.OpenApiContract;
 
 @WebMvcTest(ContactController.class)
@@ -182,6 +184,36 @@ class ContactContractTest {
         assertThat(response.getContentAsString(StandardCharsets.UTF_8)).contains("Desteklenmeyen içerik türü");
         OpenApiContract.assertPostResponseMatches(PATH, response);
         verifyNoInteractions(client);
+    }
+
+    @Test
+    void aBodyOverTheLimitIs413Problem(CapturedOutput output) throws Exception {
+        MockHttpServletResponse response = send(VALID + " ".repeat(RequestSizeLimitFilter.MAX_BODY_BYTES));
+
+        assertThat(response.getStatus()).isEqualTo(413);
+        OpenApiContract.assertPostResponseMatches(PATH, response);
+        verifyNoInteractions(client);
+        ContactServiceTest.assertNoPersonalData(output);
+    }
+
+    @Test
+    void theLargestValidRequestWithEveryCharacterEscapedIsAccepted() throws Exception {
+        String email = "a".repeat(64) + "@" + "b".repeat(63) + "." + "c".repeat(63) + "." + "d".repeat(57) + ".com";
+        String body = "{" + field("fullName", "a".repeat(100)) + "," + field("email", email) + ","
+                + field("phone", "+" + "1".repeat(20)) + "," + field("message", "ş".repeat(2000)) + ","
+                + "\"" + escaped("privacyNoticeRead") + "\":true," + field("privacyNoticeVersion", "2026-12") + ","
+                + field("website", "w".repeat(200)) + "}";
+
+        assertThat(body.length()).isBetween(15_000, RequestSizeLimitFilter.MAX_BODY_BYTES / 2);
+        assertThat(send(body).getStatus()).isEqualTo(202);
+    }
+
+    private static String field(String name, String value) {
+        return "\"" + escaped(name) + "\":\"" + escaped(value) + "\"";
+    }
+
+    private static String escaped(String text) {
+        return text.chars().mapToObj("\\u%04x"::formatted).collect(Collectors.joining());
     }
 
     @Test

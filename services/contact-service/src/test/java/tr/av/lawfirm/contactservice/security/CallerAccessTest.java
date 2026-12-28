@@ -27,6 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 import tr.av.lawfirm.contactservice.TestCallers;
 import tr.av.lawfirm.contactservice.contact.ContactRequestController;
 import tr.av.lawfirm.contactservice.contact.ContactRequestService;
+import tr.av.lawfirm.websupport.RequestSizeLimitFilter;
 
 @WebMvcTest(controllers = {ContactRequestController.class, CallerAccessTest.ForgottenController.class})
 @Import(CallerAccessTest.ForgottenController.class)
@@ -106,6 +107,19 @@ class CallerAccessTest {
     void aHandlerThatNamesNoCallerRefusesEveryone(String uri) throws Exception {
         assertThat(send("GET", uri, TestCallers.PUBLIC_BFF).getStatus()).isEqualTo(403);
         assertThat(send("GET", uri, TestCallers.STAFF_BFF).getStatus()).isEqualTo(403);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"test-only-nobody, 401", "staff, 413"})
+    void anOversizedBodyIsRefusedForItsSizeOnlyAfterTheTokenIsKnown(String caller, int status) throws Exception {
+        String authorization = "staff".equals(caller) ? TestCallers.STAFF_BFF : "Bearer " + caller;
+
+        MockHttpServletResponse response = mvc.perform(request(HttpMethod.POST, URI.create("/contact-requests"))
+                .header(HttpHeaders.AUTHORIZATION, authorization).contentType(MediaType.APPLICATION_JSON)
+                .content(" ".repeat(RequestSizeLimitFilter.MAX_BODY_BYTES + 1))).andReturn().getResponse();
+
+        assertThat(response.getStatus()).isEqualTo(status);
+        verifyNoInteractions(service);
     }
 
     @Test
