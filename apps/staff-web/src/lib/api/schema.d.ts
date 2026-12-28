@@ -17,7 +17,8 @@ export interface paths {
         /**
          * Log in
          * @description At most 5 attempts per 10 minutes per client address by default; every attempt counts,
-         *     also a successful one. The session id is new after a login.
+         *     also a successful one. A request refused for its size or its CSRF token is not an attempt.
+         *     The session id is new after a login.
          *     A wrong username and a wrong password get the same answer.
          */
         post: operations["createSession"];
@@ -259,6 +260,26 @@ export interface components {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
+        /** @description The body is over 32 KiB */
+        RequestTooLarge: {
+            headers: {
+                "Cache-Control": components["headers"]["NoStore"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description The body is not sent as `application/json` */
+        UnsupportedMediaType: {
+            headers: {
+                "Cache-Control": components["headers"]["NoStore"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
         /** @description Unexpected server error, always the same generic Problem */
         InternalError: {
             headers: {
@@ -404,6 +425,8 @@ export interface operations {
                 };
             };
             403: components["responses"]["Forbidden"];
+            413: components["responses"]["RequestTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
             /** @description Too many login attempts */
             429: {
                 headers: {
@@ -561,6 +584,8 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            413: components["responses"]["RequestTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
             500: components["responses"]["InternalError"];
             502: components["responses"]["ServiceUnavailable"];
         };

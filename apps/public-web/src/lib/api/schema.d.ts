@@ -211,6 +211,24 @@ export interface components {
         };
     };
     responses: {
+        /** @description The body is over 32 KiB */
+        RequestTooLarge: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description The body is not sent as `application/json` */
+        UnsupportedMediaType: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
         /**
          * @description Unexpected server error. The body is always this generic Problem: no exception name,
          *     message or stack trace. The frontend shows a generic "try again later" message.
@@ -297,6 +315,8 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            413: components["responses"]["RequestTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
             /** @description Too many requests */
             429: {
                 headers: {
