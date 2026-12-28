@@ -64,7 +64,9 @@ public class RequestSizeLimitFilter extends OncePerRequestFilter {
         } catch (IOException ex) {
             // WHY: Tomcat drops anything written after a failed read, so the answer is written in the error dispatch.
             request.setAttribute(UNREADABLE, true);
-            response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+            if (!response.isCommitted()) {
+                response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+            }
             return;
         }
         if (body.length > MAX_BODY_BYTES) {

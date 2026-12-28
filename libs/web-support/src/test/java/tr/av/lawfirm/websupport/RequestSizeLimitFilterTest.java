@@ -12,9 +12,12 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -22,7 +25,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RestController;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        properties = "server.tomcat.connection-timeout=1s")
+@ExtendWith(OutputCaptureExtension.class)
 @Import({RequestSizeLimitFilter.class, RequestSizeLimitFilterTest.LengthController.class})
 class RequestSizeLimitFilterTest {
 
@@ -69,9 +74,11 @@ class RequestSizeLimitFilterTest {
         assertThat(statusLine(method, type, "Transfer-Encoding: chunked", unfinished)).contains("413");
     }
 
-    @Test
-    void aBrokenChunkIsATurkish400() throws IOException {
-        try (Socket socket = open("POST", JSON, "Transfer-Encoding: chunked", "not-a-size\r\n")) {
+    @ParameterizedTest
+    @CsvSource({"Transfer-Encoding: chunked, not-a-size", "Content-Length: 10, stalled"})
+    void aBrokenOrStalledBodyIsATurkish400WithoutAnErrorInTheLog(String framing, String body, CapturedOutput output)
+            throws IOException {
+        try (Socket socket = open("POST", JSON, framing, body + "\r\n")) {
             String response = new String(socket.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
 
             assertThat(response).startsWith("HTTP/1.1 400")
@@ -79,6 +86,7 @@ class RequestSizeLimitFilterTest {
                     .contains("Content-Type: application/problem+json")
                     .contains("{\"title\":\"" + ApiExceptionHandler.VALIDATION_TITLE
                             + "\",\"status\":400,\"detail\":\"" + ApiExceptionHandler.UNREADABLE_DETAIL + "\"}");
+            assertThat(output).doesNotContain("sendError");
         }
     }
 
