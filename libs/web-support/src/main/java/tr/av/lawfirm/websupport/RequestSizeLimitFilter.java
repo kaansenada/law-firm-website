@@ -1,5 +1,6 @@
 package tr.av.lawfirm.websupport;
 
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ReadListener;
 import jakarta.servlet.ServletException;
@@ -35,14 +36,24 @@ public class RequestSizeLimitFilter extends OncePerRequestFilter {
     static final String TITLE = "İstek çok büyük";
     static final String DETAIL = "Gönderilen istek izin verilen boyutu aşıyor. Lütfen kısaltıp tekrar deneyiniz.";
 
+    private static final String UNREADABLE = RequestSizeLimitFilter.class.getName() + ".unreadable";
     private static final Logger log = LoggerFactory.getLogger(RequestSizeLimitFilter.class);
 
     private record Problem(String title, int status, String detail) {
     }
 
     @Override
+    protected boolean shouldNotFilterErrorDispatch() {
+        return false;
+    }
+
+    @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
+        if (request.getDispatcherType() == DispatcherType.ERROR) {
+            answerError(request, response, chain);
+            return;
+        }
         if (request.getContentLengthLong() > MAX_BODY_BYTES) {
             refuseTooLarge(response);
             return;
@@ -51,9 +62,9 @@ public class RequestSizeLimitFilter extends OncePerRequestFilter {
         try {
             body = request.getInputStream().readNBytes(MAX_BODY_BYTES + 1);
         } catch (IOException ex) {
-            // WHY: a broken or cut-off body is the caller's fault, not a server error.
-            write(response, new Problem(ApiExceptionHandler.VALIDATION_TITLE, HttpServletResponse.SC_BAD_REQUEST,
-                    ApiExceptionHandler.UNREADABLE_DETAIL));
+            // WHY: Tomcat drops anything written after a failed read, so the answer is written in the error dispatch.
+            request.setAttribute(UNREADABLE, true);
+            response.sendError(HttpServletResponse.SC_BAD_REQUEST);
             return;
         }
         if (body.length > MAX_BODY_BYTES) {
@@ -61,6 +72,16 @@ public class RequestSizeLimitFilter extends OncePerRequestFilter {
             return;
         }
         chain.doFilter(new BufferedBody(request, body), response);
+    }
+
+    private static void answerError(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
+            throws ServletException, IOException {
+        if (request.getAttribute(UNREADABLE) == null) {
+            chain.doFilter(request, response);
+            return;
+        }
+        write(response, new Problem(ApiExceptionHandler.VALIDATION_TITLE, HttpServletResponse.SC_BAD_REQUEST,
+                ApiExceptionHandler.UNREADABLE_DETAIL));
     }
 
     private static void refuseTooLarge(HttpServletResponse response) throws IOException {

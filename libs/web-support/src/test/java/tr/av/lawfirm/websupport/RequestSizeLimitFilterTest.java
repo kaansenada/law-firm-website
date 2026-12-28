@@ -70,8 +70,16 @@ class RequestSizeLimitFilterTest {
     }
 
     @Test
-    void aBrokenChunkIsA400() throws IOException {
-        assertThat(statusLine("POST", JSON, "Transfer-Encoding: chunked", "not-a-size\r\n")).contains("400");
+    void aBrokenChunkIsATurkish400() throws IOException {
+        try (Socket socket = open("POST", JSON, "Transfer-Encoding: chunked", "not-a-size\r\n")) {
+            String response = new String(socket.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+
+            assertThat(response).startsWith("HTTP/1.1 400")
+                    .containsOnlyOnce("Cache-Control: no-store")
+                    .contains("Content-Type: application/problem+json")
+                    .contains("{\"title\":\"" + ApiExceptionHandler.VALIDATION_TITLE
+                            + "\",\"status\":400,\"detail\":\"" + ApiExceptionHandler.UNREADABLE_DETAIL + "\"}");
+        }
     }
 
     private HttpResponse<String> send(int length, boolean chunked) throws IOException, InterruptedException {
@@ -84,12 +92,17 @@ class RequestSizeLimitFilterTest {
     }
 
     // WHY: a raw socket, so the request can stay unfinished; the read times out if the server waits for the rest.
+    private Socket open(String method, String type, String framing, String body) throws IOException {
+        Socket socket = new Socket(InetAddress.getLoopbackAddress(), port);
+        socket.setSoTimeout(3000);
+        socket.getOutputStream().write((method + " " + PATH + " HTTP/1.1\r\nHost: localhost\r\nContent-Type: " + type
+                + "\r\n" + framing + "\r\n\r\n" + body).getBytes(StandardCharsets.US_ASCII));
+        socket.getOutputStream().flush();
+        return socket;
+    }
+
     private String statusLine(String method, String type, String framing, String body) throws IOException {
-        try (Socket socket = new Socket(InetAddress.getLoopbackAddress(), port)) {
-            socket.setSoTimeout(3000);
-            socket.getOutputStream().write((method + " " + PATH + " HTTP/1.1\r\nHost: localhost\r\nContent-Type: " + type
-                    + "\r\n" + framing + "\r\n\r\n" + body).getBytes(StandardCharsets.US_ASCII));
-            socket.getOutputStream().flush();
+        try (Socket socket = open(method, type, framing, body)) {
             StringBuilder line = new StringBuilder();
             for (int next = socket.getInputStream().read(); next >= 0 && next != '\n';
                     next = socket.getInputStream().read()) {
