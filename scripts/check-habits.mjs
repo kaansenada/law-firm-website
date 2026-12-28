@@ -62,6 +62,9 @@ const LINKED_VALUES = [
     copies: [
       ['apps/staff-web/src/lib/inboxAddress.ts', /HIGHEST_PAGE = (\d+);/],
       ['contracts/staff-bff.yaml', /maximum: (\d+), default: 1 /],
+      ['contracts/contact-service.yaml', /maximum: (\d+), default: 1 /],
+      ['apps/staff-bff/src/main/java/tr/av/lawfirm/staffbff/message/ListQuery.java', /@Max\(([\d_]+)\) Integer page/],
+      ['services/contact-service/src/main/java/tr/av/lawfirm/contactservice/contact/ContactRequestController.java', /@Max\(([\d_]+)\) int page/],
     ],
   },
   {
@@ -92,12 +95,15 @@ const LINKED_VALUES = [
   },
 ];
 
+// WHY: Java writes 100_000 for the number the other files write as 100000.
+const withoutDigitGroups = (value) => value.replace(/(?<=\d)_(?=\d)/g, '');
+
 for (const { name, copies } of LINKED_VALUES) {
   const found = copies.flatMap(([path, pattern]) => {
     const text = read(path);
     const matches = [...text.matchAll(new RegExp(pattern.source, `${pattern.flags}g`))];
     if (matches.length === 0) return [{ path, value: undefined }];
-    return matches.map((match) => ({ path: `${path}:${text.slice(0, match.index).split('\n').length}`, value: match[1].trim() }));
+    return matches.map((match) => ({ path: `${path}:${text.slice(0, match.index).split('\n').length}`, value: withoutDigitGroups(match[1].trim()) }));
   });
   for (const { path, value } of found) {
     if (value === undefined) problems.push(`${path}: "${name}" was not found; update LINKED_VALUES in scripts/check-habits.mjs`);
