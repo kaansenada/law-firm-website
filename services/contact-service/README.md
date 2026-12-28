@@ -26,7 +26,7 @@ It listens on port 8082. Health check: <http://localhost:8082/actuator/health>, 
 | `GET /contact-requests`, `GET /contact-requests/{id}`, `PUT /contact-requests/{id}/status` | staff-bff |
 
 - A caller sends `Authorization: Bearer <token>`. `CONTACT_SERVICE_PUBLIC_TOKEN` identifies the public BFF and
-  `CONTACT_SERVICE_STAFF_TOKEN` the staff BFF (not built yet). The service refuses to start when one is missing,
+  `CONTACT_SERVICE_STAFF_TOKEN` the staff BFF. The service refuses to start when one is missing,
   shorter than 32 characters, or both are equal.
 - A missing or unknown token gets 401 on every path except health, unknown paths included
   (`CallerAuthenticationFilter`). A known token on the wrong call gets 403.
