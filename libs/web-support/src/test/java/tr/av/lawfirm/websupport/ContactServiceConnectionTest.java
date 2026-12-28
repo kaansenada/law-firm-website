@@ -12,6 +12,8 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -21,6 +23,9 @@ import org.junit.jupiter.params.provider.ValueSource;
 class ContactServiceConnectionTest {
 
     private static final String TOKEN = "test-only-token-0123456789abcdefghij";
+
+    private static final String STALLED_ANSWER = "HTTP/1.1 200 OK\r\nContent-Length: 500\r\n\r\n{";
+    private static final Duration AT_ONCE = Duration.ofSeconds(2);
 
     private static StubContactService stub;
 
@@ -92,19 +97,37 @@ class ContactServiceConnectionTest {
     }
 
     @Test
-    void aBodyThatStallsFailsAfterTheReadTimeout() {
-        stub.answerRaw("HTTP/1.1 200 OK\r\nContent-Length: 500\r\n\r\n{", true);
+    void aBodyThatStallsFailsAfterTheReadTimeoutAndClosesTheConnection() {
+        stub.answerRaw(STALLED_ANSWER, true);
 
         long started = System.nanoTime();
         assertReadFails("java.util.concurrent.TimeoutException");
 
         assertThat(Duration.ofNanos(System.nanoTime() - started)).isBetween(
                 ContactServiceConnection.READ_TIMEOUT.minusMillis(200), ContactServiceConnection.READ_TIMEOUT.plusSeconds(3));
+        assertThat(stub.hungUp()).succeedsWithin(AT_ONCE);
+    }
+
+    @Test
+    void anInterruptedReadFailsAtOnceKeepsTheInterruptAndClosesTheConnection() throws Exception {
+        stub.answerRaw(STALLED_ANSWER, true);
+        FutureTask<Boolean> read = new FutureTask<>(() -> {
+            assertReadFails("java.lang.InterruptedException");
+            return Thread.currentThread().isInterrupted();
+        });
+        // WHY: its own thread, so the interrupt flag cannot leak into other tests.
+        Thread caller = Thread.ofVirtual().start(read);
+        assertThat(stub.replied()).succeedsWithin(AT_ONCE);
+
+        caller.interrupt();
+
+        assertThat(read.get(AT_ONCE.toMillis(), TimeUnit.MILLISECONDS)).isTrue();
+        assertThat(stub.hungUp()).succeedsWithin(AT_ONCE);
     }
 
     @Test
     void aBodyThatIsCutOffFails() {
-        stub.answerRaw("HTTP/1.1 200 OK\r\nContent-Length: 500\r\n\r\n{", false);
+        stub.answerRaw(STALLED_ANSWER, false);
 
         assertReadFails("java.io.IOException");
     }
