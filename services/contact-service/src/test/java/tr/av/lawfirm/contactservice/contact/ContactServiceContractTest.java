@@ -10,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Date;
 import java.util.List;
+import java.util.regex.Matcher;
 import org.bson.Document;
 import org.bson.types.ObjectId;
 import org.junit.jupiter.api.BeforeAll;
@@ -139,6 +140,40 @@ class ContactServiceContractTest {
         assertThat(response.getStatus()).isEqualTo(400);
         CONTRACT.assertResponseMatches(PATH, Request.Method.POST, response);
         assertThat(mongo.count(new Query(), ContactRequestDocument.COLLECTION)).isZero();
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "fullName | Ayşe\\nYılmaz | INVALID_FORMAT",
+            "fullName | Ayşe\\tYılmaz | INVALID_FORMAT",
+            "fullName | Ayşe\\u2028Yılmaz | INVALID_FORMAT",
+            "fullName | Ayşe\\u2029Yılmaz | INVALID_FORMAT",
+            "fullName | Ayşe\\u0085Yılmaz | INVALID_FORMAT",
+            "email | a@b | INVALID_FORMAT",
+            "email | '' | REQUIRED"})
+    void aRefusedValueIs400WithOneErrorAndNothingIsStored(String field, String value, String code) throws Exception {
+        MockHttpServletResponse response = create(with(field, value));
+
+        assertThat(response.getStatus()).isEqualTo(400);
+        String problem = response.getContentAsString(StandardCharsets.UTF_8);
+        assertThat(JsonPath.<List<String>>read(problem, "$.errors[*].field")).containsExactly(field);
+        assertThat(JsonPath.<List<String>>read(problem, "$.errors[*].code")).containsExactly(code);
+        assertThat(mongo.count(new Query(), ContactRequestDocument.COLLECTION)).isZero();
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "fullName | Şükrü Çağrı Öztürk", "fullName | क्\\u200Dष नाम", "email | a@b.co"})
+    void anOrdinaryValueIsStored(String field, String value) throws Exception {
+        assertThat(create(with(field, value)).getStatus()).isEqualTo(201);
+    }
+
+    // WHY: the value goes into the JSON as written, so an escape stays an escape.
+    private static String with(String field, String value) {
+        String body = VALID.replaceFirst("\"" + field + "\":\"[^\"]*\"",
+                Matcher.quoteReplacement("\"" + field + "\":\"" + value + "\""));
+        assertThat(body).isNotEqualTo(VALID);
+        return body;
     }
 
     @Test

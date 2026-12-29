@@ -175,11 +175,13 @@ components:
           description: Leading and trailing whitespace is removed before the length checks.
           minLength: 2
           maxLength: 100
+          pattern: '^[^\u0000-\u001F\u007F-\u009F\u2028\u2029]*$'
         email:
           type: string
           description: Leading and trailing whitespace is removed before the format and length checks.
           format: email
           maxLength: 254
+          pattern: '^[^\s@]+@[^\s@]+\.[^\s@]+$'
         phone:
           type: [string, 'null']
           description: Optional. Digits, spaces, +, ( ) and - only. Leading and trailing whitespace is removed before the pattern check, and a blank phone counts as no phone.
@@ -202,7 +204,6 @@ components:
         website:
           type: string
           description: Honeypot. Humans leave it empty.
-          maxLength: 200
 
     ContactAccepted:
       type: object

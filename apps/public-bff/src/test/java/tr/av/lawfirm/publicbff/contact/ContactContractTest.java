@@ -8,8 +8,11 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
+import com.jayway.jsonpath.JsonPath;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.regex.Matcher;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -119,6 +122,58 @@ class ContactContractTest {
         assertThat(response.getContentAsString(StandardCharsets.UTF_8)).contains("İstek gövdesi okunamadı.");
         OpenApiContract.assertPostResponseMatches(PATH, response);
         verifyNoInteractions(client);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "fullName | Ayşe\\nYılmaz | INVALID_FORMAT",
+            "fullName | Ayşe\\tYılmaz | INVALID_FORMAT",
+            "fullName | Ayşe\\u2028Yılmaz | INVALID_FORMAT",
+            "fullName | Ayşe\\u2029Yılmaz | INVALID_FORMAT",
+            "fullName | Ayşe\\u0085Yılmaz | INVALID_FORMAT",
+            "email | a@b | INVALID_FORMAT",
+            "email | '' | REQUIRED"})
+    void aRefusedValueIs400WithOneErrorAndNothingIsForwarded(String field, String value, String code) throws Exception {
+        String body = with(field, value);
+
+        MockHttpServletResponse response = send(body);
+
+        assertThat(response.getStatus()).isEqualTo(400);
+        String problem = response.getContentAsString(StandardCharsets.UTF_8);
+        assertThat(JsonPath.<List<String>>read(problem, "$.errors[*].field")).containsExactly(field);
+        assertThat(JsonPath.<List<String>>read(problem, "$.errors[*].code")).containsExactly(code);
+        OpenApiContract.assertPostResponseMatches(PATH, response);
+        verifyNoInteractions(client);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "fullName | Şükrü Çağrı Öztürk", "fullName | क्\\u200Dष नाम", "fullName | '  Ayşe Yılmaz\\n'", "email | a@b.co"})
+    void anOrdinaryValueIsAccepted(String field, String value) throws Exception {
+        MockHttpServletResponse response = send(with(field, value));
+
+        assertThat(response.getStatus()).isEqualTo(202);
+        verify(client).submit(any());
+    }
+
+    @Test
+    void aFilledHoneypotOfAnyLengthLooksLikeSuccess() throws Exception {
+        String bot = with("website", "w".repeat(5000));
+
+        MockHttpServletResponse response = send(bot);
+
+        assertThat(response.getStatus()).isEqualTo(202);
+        assertThat(response.getContentAsString()).isEqualTo("{\"status\":\"RECEIVED\"}");
+        OpenApiContract.assertPostMatches(PATH, bot, response);
+        verifyNoInteractions(client);
+    }
+
+    // WHY: the value goes into the JSON as written, so an escape stays an escape.
+    private static String with(String field, String value) {
+        String body = VALID.replaceFirst("\"" + field + "\":\"[^\"]*\"",
+                Matcher.quoteReplacement("\"" + field + "\":\"" + value + "\""));
+        assertThat(body).isNotEqualTo(VALID);
+        return body;
     }
 
     @Test
