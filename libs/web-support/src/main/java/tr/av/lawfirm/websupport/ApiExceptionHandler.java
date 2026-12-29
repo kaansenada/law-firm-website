@@ -6,19 +6,23 @@ import java.util.Locale;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
+import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.validation.ObjectError;
+import org.springframework.web.ErrorResponseException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 @RestControllerAdvice
@@ -82,6 +86,26 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
             HttpMediaTypeNotSupportedException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         ProblemDetail problem = Problems.titled(status, UNSUPPORTED_TYPE_TITLE, UNSUPPORTED_TYPE_DETAIL);
         return handleExceptionInternal(ex, problem, headers, status, request);
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleExceptionInternal(
+            Exception ex, Object body, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        HttpHeaders answer = new HttpHeaders();
+        answer.addAll(headers);
+        answer.setCacheControl(CacheControl.noStore());
+        // WHY: set here, so a caller that accepts no JSON still gets the problem.
+        answer.setContentType(MediaType.APPLICATION_PROBLEM_JSON);
+        return super.handleExceptionInternal(
+                ex, wordedByUs(ex) ? body : FrameworkProblems.forStatus(status), answer, status, request);
+    }
+
+    // WHY: ResponseStatusException is an ErrorResponseException, but its text is the framework's.
+    private static boolean wordedByUs(Exception ex) {
+        return ex instanceof MethodArgumentNotValidException
+                || ex instanceof HttpMessageNotReadableException
+                || ex instanceof HttpMediaTypeNotSupportedException
+                || ex instanceof ErrorResponseException && !(ex instanceof ResponseStatusException);
     }
 
     @ExceptionHandler(Exception.class)

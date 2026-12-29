@@ -167,8 +167,7 @@ class ClosedByDefaultTest {
     void anUnknownPathIsTheContracts404ForALoggedInCaller() throws Exception {
         HttpResponse<String> response = send("GET", "/api/v1/unknown", "Cookie", session(logIn()));
 
-        assertProblem(response, 404, "Mesaj bulunamadı",
-                "Bu mesaj artık yok. Saklama süresi dolduğu için silinmiş olabilir.");
+        assertProblem(response, 404, "Adres bulunamadı", "İstenen adres bulunamadı.");
         assertThat(response.body()).doesNotContain("static resource");
         CONTRACT.assertResponseMatches(MESSAGE_PATH, Request.Method.GET, response);
     }

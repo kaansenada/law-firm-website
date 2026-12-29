@@ -216,7 +216,8 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
           example:
-            title: Forbidden
+            title: İstek karşılanamadı
+            detail: İsteğiniz işlenemedi. Lütfen kontrol edip tekrar deneyiniz.
             status: 403
     NotFound:
       description: No request with this id (it may have been deleted by the retention rule)
@@ -224,7 +225,8 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
           example:
-            title: Not Found
+            title: Adres bulunamadı
+            detail: İstenen adres bulunamadı.
             status: 404
     RequestTooLarge:
       description: The body is over 32 KiB

@@ -19,10 +19,13 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.web.servlet.MockMvc;
@@ -30,7 +33,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 // WHY: runs under tr_TR, so the MIN code exercises the Turkish-I trap.
 @WebMvcTest(controllers = ApiExceptionHandlerTest.ProblemTestController.class)
@@ -108,6 +113,21 @@ class ApiExceptionHandlerTest {
                 .andExpect(content().string(not(containsString("ayse@example.com"))));
     }
 
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "/api/test/problems/number?value=ayse@example.com | 400 | Geçersiz istek",
+            "/api/test/problems/number | 400 | Geçersiz istek",
+            "/api/test/problems/taken | 409 | İstek karşılanamadı"})
+    void anErrorRaisedByTheFrameworkIsTurkishAndNotStored(String path, int status, String title) throws Exception {
+        mvc.perform(get(path))
+                .andExpect(status().is(status))
+                .andExpect(content().contentTypeCompatibleWith(PROBLEM_JSON))
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
+                .andExpect(jsonPath("$.title").value(title))
+                .andExpect(content().string(not(containsString("ayse@example.com"))))
+                .andExpect(content().string(not(containsString("internal reason"))));
+    }
+
     @Test
     void unexpectedExceptionsBecomeAGeneric500() throws Exception {
         mvc.perform(get("/api/test/problems/boom"))
@@ -142,6 +162,15 @@ class ApiExceptionHandlerTest {
         @PostMapping
         ResponseEntity<Void> create(@Valid @RequestBody SampleRequest request) {
             return ResponseEntity.accepted().build();
+        }
+
+        @GetMapping("/number")
+        void number(@RequestParam int value) {
+        }
+
+        @GetMapping("/taken")
+        void taken() {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "internal reason");
         }
 
         @GetMapping("/boom")

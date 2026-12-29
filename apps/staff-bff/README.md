@@ -83,7 +83,7 @@ Browsers share `localhost` cookies across ports, so the staff cookie is also sen
 | `session/` | `GET`, `POST` and `DELETE /api/v1/session`: the account check, the session and the login limit |
 | `message/` | `/api/v1/messages`: the list with previews, one message, the status, and the contact service client |
 | `security/` | The Spring Security chain and its problem answers |
-| `common/` | The Turkish problem texts and the 404 for unknown paths |
+| `common/` | The Turkish problem texts of the inbox |
 | `common/properties/` | Validated `@ConfigurationProperties` records for every env variable |
 
 The error handler, the rate limiter and the connection to the contact service come from
