@@ -61,8 +61,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
                 .sorted(Comparator.comparing(FieldViolation::field).thenComparing(FieldViolation::code))
                 .toList();
 
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, VALIDATION_DETAIL);
-        problem.setTitle(VALIDATION_TITLE);
+        ProblemDetail problem = Problems.titled(HttpStatus.BAD_REQUEST, VALIDATION_TITLE, VALIDATION_DETAIL);
         problem.setProperty("errors", errors);
 
         // WHY: log field names only; rejected values may be personal data.
@@ -74,16 +73,14 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     protected ResponseEntity<Object> handleHttpMessageNotReadable(
             HttpMessageNotReadableException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         // WHY: the parser's message can quote the payload, so a fixed text replaces it.
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, UNREADABLE_DETAIL);
-        problem.setTitle(VALIDATION_TITLE);
+        ProblemDetail problem = Problems.titled(HttpStatus.BAD_REQUEST, VALIDATION_TITLE, UNREADABLE_DETAIL);
         return handleExceptionInternal(ex, problem, headers, HttpStatus.BAD_REQUEST, request);
     }
 
     @Override
     protected ResponseEntity<Object> handleHttpMediaTypeNotSupported(
             HttpMediaTypeNotSupportedException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, UNSUPPORTED_TYPE_DETAIL);
-        problem.setTitle(UNSUPPORTED_TYPE_TITLE);
+        ProblemDetail problem = Problems.titled(status, UNSUPPORTED_TYPE_TITLE, UNSUPPORTED_TYPE_DETAIL);
         return handleExceptionInternal(ex, problem, headers, status, request);
     }
 
@@ -93,8 +90,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         StackTraceElement[] frames = ex.getStackTrace();
         log.error("request.unhandled_exception type={} at={}", ExceptionTypes.chain(ex),
                 frames.length > 0 ? frames[0] : "unknown");
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, INTERNAL_DETAIL);
-        problem.setTitle(INTERNAL_TITLE);
+        ProblemDetail problem = Problems.titled(HttpStatus.INTERNAL_SERVER_ERROR, INTERNAL_TITLE, INTERNAL_DETAIL);
         return problem;
     }
 

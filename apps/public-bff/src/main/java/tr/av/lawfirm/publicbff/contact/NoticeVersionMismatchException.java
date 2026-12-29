@@ -1,8 +1,8 @@
 package tr.av.lawfirm.publicbff.contact;
 
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ProblemDetail;
 import org.springframework.web.ErrorResponseException;
+import tr.av.lawfirm.websupport.Problems;
 
 public class NoticeVersionMismatchException extends ErrorResponseException {
 
@@ -10,12 +10,6 @@ public class NoticeVersionMismatchException extends ErrorResponseException {
     static final String DETAIL = "Aydınlatma metni güncellendi. Lütfen sayfayı yenileyip formu tekrar gönderiniz.";
 
     public NoticeVersionMismatchException() {
-        super(HttpStatus.CONFLICT, problem(), null);
-    }
-
-    private static ProblemDetail problem() {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, DETAIL);
-        problem.setTitle(TITLE);
-        return problem;
+        super(HttpStatus.CONFLICT, Problems.titled(HttpStatus.CONFLICT, TITLE, DETAIL), null);
     }
 }
