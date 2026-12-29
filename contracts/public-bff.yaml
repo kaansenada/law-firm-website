@@ -181,7 +181,7 @@ components:
           description: Leading and trailing whitespace is removed before the format and length checks.
           format: email
           maxLength: 254
-          pattern: '^[^\s@]+@[^\s@]+\.[^\s@]+$'
+          pattern: '^[^\s@]+@[^\s@][^\s@.]*\.[^\s@]+$'
         phone:
           type: [string, 'null']
           description: Optional. Digits, spaces, +, ( ) and - only. Leading and trailing whitespace is removed before the pattern check, and a blank phone counts as no phone.
