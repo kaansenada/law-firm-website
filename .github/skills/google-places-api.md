@@ -45,7 +45,7 @@ Google. The BFF refuses to start when both flags are true.
 ## Failure handling
 - Read timeout `GOOGLE_PLACES_TIMEOUT_MS` (default 3000 ms).
 - On a timeout, a 4xx/5xx or a mapping error, log `places.fetch_failed status=...` and return
-  `{ "status": "UNAVAILABLE", "reviews": [] }`. If an older cached value exists, serve it instead.
+  `{ "status": "UNAVAILABLE", "reviews": [] }`. Never serve a value older than the TTL instead.
 - Never pass Google's error body to the browser.
 
 ## Caching and storage (terms of service)
