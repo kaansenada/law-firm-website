@@ -14,6 +14,8 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
@@ -98,6 +100,25 @@ class ContactContractTest {
         OpenApiContract.assertPostResponseMatches(PATH, response);
         verifyNoInteractions(client);
         assertThat(output.getAll()).doesNotContain("ayse.test-at-example.com");
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "\"privacyNoticeRead\":true | \"privacyNoticeRead\":\"true\"",
+            "\"privacyNoticeRead\":true | \"privacyNoticeRead\":1",
+            "\"message\":\"Kira sözleşmesi hakkında görüşmek istiyorum.\" | \"message\":1234567890",
+            "\"fullName\":\"Ayşe Yılmaz\" | \"fullName\":true",
+            "\"fullName\":\"Ayşe Yılmaz\" | \"fullName\":12.5"})
+    void aValueOfTheWrongJsonTypeIs400AndNothingIsForwarded(String right, String wrong) throws Exception {
+        String body = VALID.replace(right, wrong);
+        assertThat(body).isNotEqualTo(VALID);
+
+        MockHttpServletResponse response = send(body);
+
+        assertThat(response.getStatus()).isEqualTo(400);
+        assertThat(response.getContentAsString(StandardCharsets.UTF_8)).contains("İstek gövdesi okunamadı.");
+        OpenApiContract.assertPostResponseMatches(PATH, response);
+        verifyNoInteractions(client);
     }
 
     @Test

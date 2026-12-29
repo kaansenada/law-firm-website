@@ -7,11 +7,12 @@ import org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoCon
 import org.springframework.context.annotation.Import;
 import tr.av.lawfirm.websupport.ApiExceptionHandler;
 import tr.av.lawfirm.websupport.RequestSizeLimitFilter;
+import tr.av.lawfirm.websupport.StrictJsonTypesConfig;
 
 // WHY: excluded, or Spring Security would create a user of its own and print its password.
 @SpringBootApplication(exclude = UserDetailsServiceAutoConfiguration.class)
 @ConfigurationPropertiesScan
-@Import({ApiExceptionHandler.class, RequestSizeLimitFilter.class})
+@Import({ApiExceptionHandler.class, RequestSizeLimitFilter.class, StrictJsonTypesConfig.class})
 public class StaffBffApplication {
 
     public static void main(String[] args) {

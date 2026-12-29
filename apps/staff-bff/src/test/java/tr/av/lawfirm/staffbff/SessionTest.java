@@ -105,7 +105,8 @@ class SessionTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"{}", "{\"username\":\"\",\"password\":\"secret-value\"}", "{\"username\":\"a\"",
-            "{\"username\":\"a\",\"password\":\"secret-value\",\"extra\":1}"})
+            "{\"username\":\"a\",\"password\":\"secret-value\",\"extra\":1}",
+            "{\"username\":12345,\"password\":\"secret-value\"}", "{\"username\":\"a\",\"password\":true}"})
     void aBodyThatIsNotTheContractsIsA400WithoutEchoingIt(String body, CapturedOutput output) throws Exception {
         Browser browser = new Browser(port);
         browser.get(PATH);

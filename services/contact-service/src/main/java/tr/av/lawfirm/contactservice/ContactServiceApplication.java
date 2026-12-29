@@ -7,10 +7,11 @@ import org.springframework.context.annotation.Import;
 import tr.av.lawfirm.websupport.ApiExceptionHandler;
 import tr.av.lawfirm.websupport.ClockConfig;
 import tr.av.lawfirm.websupport.RequestSizeLimitFilter;
+import tr.av.lawfirm.websupport.StrictJsonTypesConfig;
 
 @SpringBootApplication
 @ConfigurationPropertiesScan
-@Import({ApiExceptionHandler.class, ClockConfig.class, RequestSizeLimitFilter.class})
+@Import({ApiExceptionHandler.class, ClockConfig.class, RequestSizeLimitFilter.class, StrictJsonTypesConfig.class})
 public class ContactServiceApplication {
 
     public static void main(String[] args) {

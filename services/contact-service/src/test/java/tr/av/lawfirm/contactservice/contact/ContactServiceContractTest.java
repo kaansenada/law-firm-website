@@ -124,6 +124,23 @@ class ContactServiceContractTest {
         ContactRequestServiceTest.assertNoPersonalData(output);
     }
 
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "\"privacyNoticeRead\":true | \"privacyNoticeRead\":\"true\"",
+            "\"privacyNoticeRead\":true | \"privacyNoticeRead\":1",
+            "\"fullName\":\"Ayşe Yılmaz\" | \"fullName\":true",
+            "\"phone\":null | \"phone\":5551234567"})
+    void aValueOfTheWrongJsonTypeIs400AndNothingIsStored(String right, String wrong) throws Exception {
+        String body = VALID.replace(right, wrong);
+        assertThat(body).isNotEqualTo(VALID);
+
+        MockHttpServletResponse response = create(body);
+
+        assertThat(response.getStatus()).isEqualTo(400);
+        CONTRACT.assertResponseMatches(PATH, Request.Method.POST, response);
+        assertThat(mongo.count(new Query(), ContactRequestDocument.COLLECTION)).isZero();
+    }
+
     @Test
     void aWrongContentTypeIs415AndNothingIsStoredOrChanged() throws Exception {
         String id = insert("Durum", BASE, "NEW");
