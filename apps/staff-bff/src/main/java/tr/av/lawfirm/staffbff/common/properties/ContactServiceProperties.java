@@ -13,7 +13,7 @@ public record ContactServiceProperties(String url, String token) {
 
     @AssertTrue(message = ContactServiceConnection.URL_MESSAGE)
     public boolean isUrlValid() {
-        return url != null && url.matches(ContactServiceConnection.URL_PATTERN);
+        return ContactServiceConnection.isValidUrl(url);
     }
 
     @AssertTrue(message = "CONTACT_SERVICE_STAFF_TOKEN needs at least 32 printable ASCII characters without spaces")
